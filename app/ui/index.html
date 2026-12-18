@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>MycoBridge Guild Host</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="rail">
+      <div class="rail-icon" title="MycoBridge Guild Host">MB</div>
+    </nav>
+
+    <aside class="sidebar">
+      <header class="sidebar-head">
+        <div class="title">MycoBridge Guild Host</div>
+        <div class="sub"><span id="version"></span> · by MycoRealm [MYCR]</div>
+      </header>
+      <div class="nav">
+        <div class="nav-label">Bot</div>
+        <button class="nav-item" data-page="setup"><span class="hash">#</span>get-started</button>
+        <button class="nav-item active" data-page="overview"><span class="hash">#</span>overview</button>
+        <button class="nav-item" data-page="console"><span class="hash">#</span>console</button>
+        <button class="nav-item" data-page="settings"><span class="hash">#</span>settings</button>
+        <button class="nav-item" data-page="files"><span class="hash">#</span>files</button>
+        <div class="nav-label">About</div>
+        <button class="nav-item" data-page="changelog"><span class="hash">#</span>changelog</button>
+        <button class="nav-item" data-page="about"><span class="hash">#</span>about</button>
+      </div>
+      <footer class="sidebar-foot">
+        <div class="status-dot" id="statusDot"></div>
+        <div class="status-text">
+          <div class="status-name" id="statusName">Stopped</div>
+          <div class="status-sub" id="statusSub">Not running</div>
+        </div>
+        <button class="btn small green" id="startStop">Start</button>
+      </footer>
+    </aside>
+
+    <main class="main">
+      <div class="banner hidden" id="updateBanner">
+        <span id="updateText"></span>
+        <button class="btn small" id="updateNow">Update now</button>
+        <button class="btn small ghost" id="updateOpen">Release page</button>
+      </div>
+
+      <!-- get started -->
+      <section class="page hidden" id="page-setup">
+        <header class="page-head"><span class="hash">#</span>get-started<span class="page-desc">Make your guild's bot, step by step</span></header>
+        <div class="page-body">
+          <div class="panel step" id="step1">
+            <div class="step-head"><span class="tick"></span><div class="panel-title">1. Make the Discord bot</div></div>
+            <ol class="steps">
+              <li>Open the Developer Portal and press <b>New Application</b>. Give it your guild's name (you can change its name, picture and more later in <b>Settings &gt; Bot profile</b>).</li>
+              <li>Open <b>Bot</b>, press <b>Reset Token</b> and copy the token. It's the bot's password: never share it.</li>
+              <li>On the same page, turn on <b>Message Content Intent</b>. Without it the bot can't read the messages it shows in the game.</li>
+              <li>Paste the token in <b>Settings</b> and save.</li>
+            </ol>
+            <div class="buttons">
+              <button class="btn small" data-link="discordApps">Open the Developer Portal</button>
+              <button class="btn small grey" data-goto="settings">Go to Settings</button>
+            </div>
+          </div>
+          <div class="panel step" id="step2">
+            <div class="step-head"><span class="tick"></span><div class="panel-title">2. Add the bot to your Discord server</div></div>
+            <p class="muted">Opens Discord's invite page with everything the bot needs already ticked (View Channels, Send Messages, Read Message History, Manage Webhooks, Attach Files, Embed Links, Manage Roles, Manage Threads and its slash commands). Pick your server and press Authorize.</p>
+            <div class="buttons"><button class="btn small" id="inviteBot">Add the bot to your server</button></div>
+            <p class="muted" id="inviteMsg"></p>
+          </div>
+          <div class="panel step" id="step3">
+            <div class="step-head"><span class="tick"></span><div class="panel-title">3. Fill in your guild</div></div>
+            <p class="muted">In <b>Settings</b>: your guild's name and tag exactly as on Wynncraft, and the Discord channel guild chat goes to. For the channel ID: in Discord, turn on <b>Settings &gt; Advanced &gt; Developer Mode</b>, then right-click the channel and pick <b>Copy Channel ID</b>.</p>
+            <p class="muted" id="step3Missing"></p>
+            <div class="buttons"><button class="btn small grey" data-goto="settings">Go to Settings</button></div>
+          </div>
+          <div class="panel step" id="step4">
+            <div class="step-head"><span class="tick"></span><div class="panel-title">4. Give it a public address</div></div>
+            <p class="muted">Your members' games connect to the bot, so it needs an address that starts with <b>wss://</b>. On this computer: forward the bot's port (8080 unless you change it) on your router to a secure address, or use a tunnel service that gives you a wss:// address for that port. On a server host: use the address the host gives you. Put it in <b>Settings &gt; Public address</b>.</p>
+            <p class="note">Connecting through Sporax instead, with nothing to set up on your network, comes in a later update.</p>
+            <div class="buttons"><button class="btn small grey" data-goto="settings">Go to Settings</button></div>
+          </div>
+          <div class="panel step" id="step5">
+            <div class="step-head"><span class="tick"></span><div class="panel-title">5. Start the bot</div></div>
+            <p class="muted">Press <b>Start</b> at the bottom left. The console shows what it's doing; the overview shows when Discord is connected.</p>
+            <div class="buttons"><button class="btn small green" id="setupStart">Start the bot</button></div>
+          </div>
+          <div class="panel step" id="step6">
+            <div class="step-head"><span class="tick"></span><div class="panel-title">6. Tell MycoBridge where your bot is (in game)</div></div>
+            <ol class="steps">
+              <li>Join Wynncraft as your guild's owner or a chief.</li>
+              <li>Open the MycoBridge menu (<b>/mb</b>), go to <b>Guild editor</b> and press <b>Set up MycoBridge for (your guild)</b>.</li>
+              <li>Paste this address and press <b>Save</b>. MycoBridge checks with Wynncraft that you're the owner or a chief.</li>
+            </ol>
+            <div class="buttons">
+              <code class="address" id="setupAddress">Set the public address first</code>
+              <button class="btn small grey" id="copyAddress">Copy</button>
+            </div>
+            <p class="muted">From then on, your members' games connect to your bot by themselves. Then set up your channels and ranks in the same <b>Guild editor</b> (<b>/mb ranks</b>). For Discord roles to follow ranks, the bot's role must be above them in your server's role list.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- overview -->
+      <section class="page" id="page-overview">
+        <header class="page-head"><span class="hash">#</span>overview<span class="page-desc">How your guild's bot is doing</span></header>
+        <div class="page-body">
+          <div class="cards" id="cards"></div>
+          <div class="panel">
+            <div class="panel-title">Connection</div>
+            <p class="muted" id="connectionNote"></p>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Recent log</div>
+            <div class="log small" id="recentLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- console -->
+      <section class="page hidden" id="page-console">
+        <header class="page-head"><span class="hash">#</span>console<span class="page-desc">Everything the bot writes</span>
+          <div class="head-tools">
+            <input class="input slim" id="logFilter" placeholder="Search the log" maxlength="100">
+            <label class="check"><input type="checkbox" id="logErrors"> Only problems</label>
+            <button class="btn small grey" id="logCopy">Copy</button>
+            <button class="btn small grey" id="logClear">Clear</button>
+          </div>
+        </header>
+        <div class="page-body flush"><div class="log" id="log"></div></div>
+      </section>
+
+      <!-- settings -->
+      <section class="page hidden" id="page-settings">
+        <header class="page-head"><span class="hash">#</span>settings<span class="page-desc">What the bot needs to run</span></header>
+        <div class="page-body">
+          <form class="form" id="settingsForm" autocomplete="off">
+            <div class="panel">
+              <div class="panel-title">Discord</div>
+              <label class="field"><span>Bot token <em class="req">required</em></span>
+                <input class="input" type="password" id="DISCORD_TOKEN" placeholder="Paste a new token to change it" maxlength="500">
+                <small id="tokenNote">From the Discord Developer Portal, under Bot. Stored encrypted on this computer and never shown again.</small>
+              </label>
+              <label class="field"><span>Guild chat channel ID <em class="req">required</em></span>
+                <input class="input" id="BRIDGE_CHANNEL_ID" inputmode="numeric" maxlength="25">
+                <small>Discord: Settings &gt; Advanced &gt; Developer Mode, then right-click the channel &gt; Copy Channel ID.</small>
+              </label>
+              <label class="field"><span>Invite link</span>
+                <input class="input" id="DISCORD_INVITE_URL" placeholder="https://discord.gg/yourcode" maxlength="200">
+                <small>Optional. Shown as a Join Discord button in the game.</small>
+              </label>
+              <label class="field"><span>Linked role ID</span>
+                <input class="input" id="LINKED_ROLE_ID" inputmode="numeric" maxlength="25">
+                <small>Optional. Given to members who link their Discord account.</small>
+              </label>
+              <button type="button" class="btn small grey" data-link="discordApps">Open the Developer Portal</button>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">Your guild</div>
+              <div class="row">
+                <label class="field"><span>Guild name <em class="req">required</em></span>
+                  <input class="input" id="GUILD_NAME" maxlength="40"><small>Exactly as on Wynncraft.</small></label>
+                <label class="field narrow"><span>Tag <em class="req">required</em></span>
+                  <input class="input" id="GUILD_PREFIX" maxlength="4"><small>e.g. MYCR</small></label>
+              </div>
+              <label class="field"><span>Also allowed to edit ranks and channels</span>
+                <input class="input" id="RANK_EDITORS" placeholder="Minecraft names, comma separated" maxlength="300">
+                <small>Optional. The guild's owner always can.</small>
+              </label>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">Bot profile</div>
+              <p class="muted">Make the bot your own. Everything here is optional: left empty, what you set in the Discord Developer Portal stays.</p>
+              <div class="row">
+                <label class="field"><span>Name</span>
+                  <input class="input" id="BOT_NAME" maxlength="32" placeholder="Keep the current name"><small>Discord allows a few name changes per hour.</small></label>
+                <div class="field narrow"><span>Profile picture</span>
+                  <div class="buttons tight">
+                    <button type="button" class="btn small grey" id="avatarPick">Choose…</button>
+                    <button type="button" class="btn small grey" id="avatarClear">Remove</button>
+                  </div>
+                  <small id="avatarName">None chosen</small>
+                  <input type="hidden" id="BOT_AVATAR">
+                </div>
+              </div>
+              <label class="field"><span>About me</span>
+                <textarea class="input" id="BOT_ABOUT" rows="3" maxlength="350" placeholder="Keep what's in the Developer Portal"></textarea>
+                <small>"Using MycoBridge by MycoRealm [MYCR]" is added as its last line.</small>
+              </label>
+              <div class="row">
+                <label class="field narrow"><span>Status</span>
+                  <select class="input" id="BOT_STATUS">
+                    <option value="online">Online</option><option value="idle">Idle</option>
+                    <option value="dnd">Do not disturb</option><option value="invisible">Invisible</option>
+                  </select></label>
+                <label class="field narrow"><span>Activity</span>
+                  <select class="input" id="BOT_ACTIVITY_TYPE">
+                    <option value="">MycoBridge credit</option><option value="playing">Playing</option>
+                    <option value="watching">Watching</option><option value="listening">Listening to</option>
+                    <option value="competing">Competing in</option><option value="streaming">Streaming</option>
+                    <option value="custom">Custom status</option><option value="none">Nothing</option>
+                  </select></label>
+                <label class="field"><span>Activity text</span>
+                  <input class="input" id="BOT_ACTIVITY_TEXT" maxlength="120" placeholder="e.g. guild chat"></label>
+              </div>
+              <label class="field hidden" id="streamField"><span>Stream link</span>
+                <input class="input" id="BOT_ACTIVITY_URL" maxlength="220" placeholder="https://twitch.tv/…"><small>A twitch.tv or youtube.com link.</small></label>
+              <p class="note" id="activityPreview"></p>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">Where members connect</div>
+              <div class="row">
+                <label class="field"><span>Public address <em class="req">required</em></span>
+                  <input class="input" id="PUBLIC_URL" placeholder="wss://your-address" maxlength="200">
+                  <small>The address members' games connect to. This computer must be reachable there (port forwarding or a tunnel that gives a wss:// address).</small>
+                </label>
+                <label class="field narrow"><span>Port</span>
+                  <input class="input" id="PORT" placeholder="8080" maxlength="5" inputmode="numeric"></label>
+              </div>
+              <p class="note">Connecting through Sporax instead, with nothing to set up on your network, comes in a later update.</p>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">Backup and advanced</div>
+              <label class="field"><span>MongoDB address</span>
+                <input class="input" type="password" id="MONGODB_URI" placeholder="Optional: paste to change it" maxlength="500">
+                <small id="mongoNote">Optional. Keeps a copy of the bot's files in a database. Stored encrypted.</small>
+              </label>
+              <label class="field"><span>Database name</span>
+                <input class="input" id="MONGODB_DB" maxlength="38" placeholder="mycobridge">
+                <small>Use the same address and name on every computer or host you move the bot to.</small>
+              </label>
+              <label class="field"><span>More settings</span>
+                <textarea class="input code" id="extra" rows="5" maxlength="10000" spellcheck="false" placeholder="KEY=value, one per line (see the README for every setting)"></textarea>
+              </label>
+              <label class="check"><input type="checkbox" id="autoStart"> Start the bot when the app opens</label>
+              <label class="check"><input type="checkbox" id="autoRestart"> Start it again if it stops by itself</label>
+            </div>
+
+            <div class="form-foot">
+              <span class="form-msg" id="settingsMsg"></span>
+              <button type="submit" class="btn">Save</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- files -->
+      <section class="page hidden" id="page-files">
+        <header class="page-head"><span class="hash">#</span>files<span class="page-desc">Your guild's data, kept on this computer</span>
+          <div class="head-tools">
+            <button class="btn small grey" id="filesRefresh">Refresh</button>
+            <button class="btn small grey" id="filesOpen">Open folder</button>
+            <button class="btn small" id="filesBackup">Back up now</button>
+          </div>
+        </header>
+        <div class="page-body">
+          <div class="panel">
+            <table class="table" id="filesTable"><thead><tr><th>File</th><th>What it is</th><th>Size</th><th>Changed</th></tr></thead><tbody></tbody></table>
+            <p class="muted" id="filesEmpty"></p>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Backups</div>
+            <p class="muted">Copies of these files, made when you press Back up now. Stop the bot before putting a backup back.</p>
+            <button class="btn small grey" id="backupsOpen">Open backups folder</button>
+            <p class="muted" id="filesMsg"></p>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Moving to another computer or host</div>
+            <p class="muted">With a MongoDB address set (Settings), the bot keeps a copy of all these files there. To move: use the same MongoDB address and database name on the new computer or server, stop the old bot, and start the new one once with its data taken from MongoDB. Files already here are backed up first. Moving to a server: set <code>DATA_FROM_MONGODB=yes</code> in its .env for its first start.</p>
+            <label class="check"><input type="checkbox" id="fromMongo"> Take the data from MongoDB at the next start</label>
+            <p class="muted" id="moveMsg"></p>
+          </div>
+          <p class="muted small" id="dataDir"></p>
+        </div>
+      </section>
+
+      <!-- changelog -->
+      <section class="page hidden" id="page-changelog">
+        <header class="page-head"><span class="hash">#</span>changelog<span class="page-desc">What changed in each version</span>
+          <div class="head-tools"><button class="btn small grey" id="releasesOpen">All releases</button></div>
+        </header>
+        <div class="page-body"><div id="changelog"></div></div>
+      </section>
+
+      <!-- about -->
+      <section class="page hidden" id="page-about">
+        <header class="page-head"><span class="hash">#</span>about</header>
+        <div class="page-body">
+          <div class="panel">
+            <div class="panel-title">MycoBridge Guild Host <span id="aboutVersion"></span> · by MycoRealm [MYCR]</div>
+            <p>Runs your guild's MycoBridge bot on this computer: your Discord channels in the game, guild chat in your Discord, and your own ranks and badges.</p>
+            <p class="muted">Your token and data stay on this computer. The app only talks to Discord, Wynncraft, Mojang and GitHub (to check for updates).</p>
+            <div class="buttons">
+              <button class="btn" id="sourceDownload">Download this version's source (zip)</button>
+              <button class="btn grey" data-link="repo">GitHub page</button>
+              <button class="btn grey" data-link="readme">Setup guide</button>
+              <button class="btn grey" data-link="license">Licence</button>
+            </div>
+            <p class="muted" id="sourceMsg"></p>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Updates</div>
+            <p class="muted">The app checks for a newer version when it opens and every 12 hours, and asks before updating. Every update is signed by MycoBridge and checked before it's installed. Your settings and data are kept.</p>
+            <div class="buttons">
+              <button class="btn" id="updateCheck">Check for updates</button>
+            </div>
+            <p class="muted" id="updateMsg"></p>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Licence</div>
+            <p class="muted">You may run this for your own guild. You may not share, sell or publish it or a changed version. The full licence is in the source zip and on the GitHub page.</p>
+            <p class="muted small">MycoBridge is a fan project, not affiliated with Wynncraft, Mojang Studios, Microsoft or Discord.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

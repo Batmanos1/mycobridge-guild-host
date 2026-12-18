@@ -1,0 +1,49 @@
+MycoBridge Guild Host License - All Rights Reserved
+
+Copyright (c) 2026 Batmanos1 (Gorjy) and MycoRealm [MYCR]. All rights reserved.
+
+"The Software" means MycoBridge Guild Host: the guild bot, its desktop app, and their code, files and
+documentation. "We" and "us" mean the copyright holders named above.
+
+1. What you may do
+Anyone may download the Software from its official page (https://github.com/Batmanos1/mycobridge-guild-host)
+and run it for free, to link their own Wynncraft guild's Discord server to the MycoBridge mod. You may:
+  a) host it yourself or on a host you choose, for your own guild;
+  b) change its settings (the .env file) and its data files (ranks, channels and the like);
+  c) change its code only where needed to run it on your host, and only for your own guild's bot;
+  d) make the bot your own: give it its own name, profile picture, About me, status and activity, and choose
+     how it looks and what it says in your Discord server, as long as the credit stays (section 2c).
+
+2. What you may not do
+All rights not given in section 1 are reserved. Without our written permission you may not:
+  a) share, re-upload, mirror, sell or otherwise distribute the Software or any part of it, changed or not.
+     To give it to someone, link to the official page instead;
+  b) publish or share a changed version, or any work made from its code;
+  c) remove, hide or change its copyright notices or credits. This includes the line "Using MycoBridge by
+     MycoRealm [MYCR]" that the bot keeps at the bottom of its About me and under its activity;
+  d) present it, or anything made from it, as your own or as an official MycoBridge bot;
+  e) use it, or anything made from it, to get around the checks of MycoBridge, Sporax, Wynncraft, Mojang or
+     Discord, or to misuse their services.
+
+3. Your guild's data
+The data your bot keeps (ranks, channels, linked accounts and the like) is yours and your guild's. You are
+responsible for keeping your bot's token, settings and data safe, and for following Discord's rules for bots.
+
+4. Online services
+The Software uses online services: Discord, the Wynncraft API, Mojang's login check and GitHub (to check for
+updates). MycoBridge itself also uses our Sporax bot for shared features. These services may change, slow down
+or stop at any time. We may block access to our services for anyone who misuses them.
+
+5. Other games and companies
+The Software is a fan project. It is not affiliated with or endorsed by Wynncraft, Mojang Studios, Microsoft or
+Discord.
+
+6. Ending this license
+If you break these terms, your right to use the Software ends. You must then stop running it and delete every
+copy you have.
+
+7. No warranty
+We work hard to keep the Software safe, but we can't promise it will always work perfectly.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
