@@ -76,9 +76,9 @@
             <div class="buttons"><button class="btn small grey" data-goto="settings">Go to Settings</button></div>
           </div>
           <div class="panel step" id="step4">
-            <div class="step-head"><span class="tick"></span><div class="panel-title">4. Give it a public address</div></div>
-            <p class="muted">Your members' games connect to the bot, so it needs an address that starts with <b>wss://</b>. On this computer: forward the bot's port (8080 unless you change it) on your router to a secure address, or use a tunnel service that gives you a wss:// address for that port. On a server host: use the address the host gives you. Put it in <b>Settings &gt; Public address</b>.</p>
-            <p class="note">Connecting through Sporax instead, with nothing to set up on your network, comes in a later update.</p>
+            <div class="step-head"><span class="tick"></span><div class="panel-title">4. How members connect (nothing to do)</div></div>
+            <p class="muted">Leave <b>Settings &gt; Public address</b> empty and your members' games reach the bot through Sporax, MycoBridge's own bot. Nothing to set up on your network: no port forwarding, no tunnel service. It's end-to-end encrypted: Sporax only passes the data on and can't read it. The encryption and compression run on this computer, so Sporax stays fast for everyone.</p>
+            <p class="note">Only if you run the bot on a server with its own secure address (wss://…), put that address in Settings to have members connect to it directly. Forwarding a port on your router isn't enough for that on its own: the address also needs a certificate (wss), which hosts and tunnel services give you.</p>
             <div class="buttons"><button class="btn small grey" data-goto="settings">Go to Settings</button></div>
           </div>
           <div class="panel step" id="step5">
@@ -91,10 +91,10 @@
             <ol class="steps">
               <li>Join Wynncraft as your guild's owner or a chief.</li>
               <li>Open the MycoBridge menu (<b>/mb</b>), go to <b>Guild editor</b> and press <b>Set up MycoBridge for (your guild)</b>.</li>
-              <li>Paste this address and press <b>Save</b>. MycoBridge checks with Wynncraft that you're the owner or a chief.</li>
+              <li>Paste this address and press <b>Save</b>. MycoBridge checks with Wynncraft that you're the owner or a chief. Once it's set, only the owner can change it.</li>
             </ol>
             <div class="buttons">
-              <code class="address" id="setupAddress">Set the public address first</code>
+              <code class="address" id="setupAddress">Start the bot once: its address shows here</code>
               <button class="btn small grey" id="copyAddress">Copy</button>
             </div>
             <p class="muted">From then on, your members' games connect to your bot by themselves. Then set up your channels and ranks in the same <b>Guild editor</b> (<b>/mb ranks</b>). For Discord roles to follow ranks, the bot's role must be above them in your server's role list.</p>
@@ -214,14 +214,13 @@
             <div class="panel">
               <div class="panel-title">Where members connect</div>
               <div class="row">
-                <label class="field"><span>Public address <em class="req">required</em></span>
-                  <input class="input" id="PUBLIC_URL" placeholder="wss://your-address" maxlength="200">
-                  <small>The address members' games connect to. This computer must be reachable there (port forwarding or a tunnel that gives a wss:// address).</small>
+                <label class="field"><span>Public address</span>
+                  <input class="input" id="PUBLIC_URL" placeholder="Empty: members connect through Sporax" maxlength="200">
+                  <small>Leave empty to connect through Sporax (encrypted, nothing to set up). Only for a server with its own secure wss:// address.</small>
                 </label>
-                <label class="field narrow"><span>Port</span>
+                <label class="field narrow"><span>Port (with an address)</span>
                   <input class="input" id="PORT" placeholder="8080" maxlength="5" inputmode="numeric"></label>
               </div>
-              <p class="note">Connecting through Sporax instead, with nothing to set up on your network, comes in a later update.</p>
             </div>
 
             <div class="panel">

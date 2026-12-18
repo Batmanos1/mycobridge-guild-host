@@ -29,7 +29,11 @@ onLowMemory(() => {
   sweepForums(Infinity);
 });
 
-startServer();
+// Discord is logged in once the server is ready; through Sporax, only while this is the one running copy of the bot.
+startServer({
+  start: () => discord.login(config.DISCORD_TOKEN).catch((err) => console.error('Discord login failed:', err.message)),
+  stop: () => discord.destroy(),
+});
 
 // Every 15 seconds: who relays guild chat, and forget old duplicate checks.
 setInterval(() => {
@@ -50,7 +54,9 @@ discord.on(Events.ThreadDelete, onThreadDelete);
 
 discord.once(Events.ClientReady, async () => {
   console.log(`discord.js ${version} (needs 14.19 or newer for app cards)`);
-  console.log(`${discord.user.username} online, ws on port ${config.PORT}`);
+  console.log(config.TUNNEL
+    ? `${discord.user.username} online, members connect through Sporax`
+    : `${discord.user.username} online, ws on port ${config.PORT}`);
   require('./version').startUpdateChecks();
   await require('./profile').applyProfile(discord);
   await channels.rebuildChannels();
@@ -78,4 +84,3 @@ refreshGuild()
 // Inside MycoBridge Guild Host (the desktop app): report stats to it from the start, also while Discord connects.
 require('./host-stats').startHostStats();
 
-discord.login(config.DISCORD_TOKEN);

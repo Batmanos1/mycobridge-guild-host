@@ -2,6 +2,7 @@
 
 // The WebSocket server the mods connect to: login (Mojang + guild check), then the requests a mod can make.
 const crypto = require('crypto');
+const http = require('http');
 const { ChannelFlags } = require('discord.js');
 const { WebSocketServer } = require('ws');
 const config = require('./config');
@@ -28,6 +29,11 @@ const support = require('./support');
 const globalBadges = require('./global-badges');
 const admin = require('./admin');
 const ranks = require('./ranks');
+const tunnelHub = require('./tunnel-hub');
+const tunnelLink = require('./tunnel-link');
+
+// The address players connect to: PUBLIC_URL, or this bot's address through Sporax (tunnel-link.js).
+const ownAddress = () => PUBLIC_URL || tunnelLink.address();
 
 // ---- abuse limits: per IP, and a 10 minute block after repeated failed logins ----
 const failures = new Map();
@@ -88,7 +94,7 @@ async function authenticate(ws, data, nonce) {
   const name = String(data.name || '');
   if (!/^\w{3,16}$/.test(name)) return reject(ws);
 
-  const serverId = crypto.createHash('sha1').update(`${nonce}|${PUBLIC_URL}`).digest('hex');
+  const serverId = crypto.createHash('sha1').update(`${nonce}|${ownAddress()}`).digest('hex');
   const profile = await verifyWithMojang(name, serverId);
   if (!profile) return reject(ws);
   if (!(await isGuildMember(profile.id))) {
@@ -540,13 +546,33 @@ function onConnection(ws, req) {
 
 let wss = null;
 
-function startServer() {
-  wss = new WebSocketServer({ port: config.PORT, maxPayload: 8192 });
-  wss.on('connection', onConnection);
+// discordGate: { start, stop } logs the bot in to (and out of) Discord. Through Sporax, a second copy of the same bot
+// is kept off Discord (tunnel-link.js); otherwise it starts at once.
+function startServer(discordGate) {
+  wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
+  // Through Sporax: no port is opened on this computer at all.
+  if (config.TUNNEL) return tunnelLink.start(onConnection, discordGate);
+  const server = http.createServer((req, res) => {
+    res.writeHead(426, { 'Content-Type': 'text/plain' });
+    res.end('Upgrade Required');
+  });
+  server.on('upgrade', (req, socket, head) => {
+    socket.on('error', () => {});
+    // On Sporax: games and guild bots that connect through it (tunnel-hub.js).
+    if (tunnelHub.handles(req)) return tunnelHub.upgrade(req, socket, head, clientIp(req));
+    wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, req));
+  });
+  server.on('error', (err) => {
+    console.error(`Couldn't open port ${config.PORT}: ${err.message}`);
+    process.exit(1);
+  });
+  server.listen(config.PORT);
+  tunnelLink.start(onConnection, discordGate);
 }
 
 // Every 30 seconds: connections that didn't answer the last ping are dropped.
 function heartbeat() {
+  tunnelHub.heartbeat();
   for (const ws of wss.clients) {
     if (!ws.isAlive) {
       ws.terminate();

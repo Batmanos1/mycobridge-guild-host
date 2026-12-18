@@ -18,10 +18,16 @@ const IS_SPORAX = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, ''
 // The Support & Suggestions forum, on Sporax's Discord: every MycoBridge player can use it from the game.
 const SPORAX_SUPPORT_ID = ''; // Sporax's own forum: not in guild copies
 
-if (![DISCORD_TOKEN, BRIDGE_CHANNEL_ID, GUILD_NAME, GUILD_PREFIX, PUBLIC_URL].every(Boolean)) {
+if (![DISCORD_TOKEN, BRIDGE_CHANNEL_ID, GUILD_NAME, GUILD_PREFIX].every(Boolean)) {
   console.error('Missing values in .env (see .env.example)');
   process.exit(1);
 }
+if (PUBLIC_URL && !/^wss:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/\S*)?$/.test(PUBLIC_URL.trim())) {
+  console.error('PUBLIC_URL must start with wss:// (or leave it empty to connect through Sporax)');
+  process.exit(1);
+}
+// No address of its own: members reach this bot through Sporax, end-to-end encrypted (tunnel-link.js).
+const TUNNEL = !IS_SPORAX && !String(PUBLIC_URL || '').trim();
 
 const ID_RE = /^\d{5,25}$/;
 if (!ID_RE.test(BRIDGE_CHANNEL_ID)) {
@@ -71,7 +77,9 @@ module.exports = {
   BRIDGE_CHANNEL_ID,
   GUILD_NAME,
   GUILD_PREFIX,
-  PUBLIC_URL,
+  PUBLIC_URL: String(PUBLIC_URL || '').trim(),
+  SPORAX_URL,
+  TUNNEL,
   LINKED_ROLE_ID,
   REPORT_CONTACT,
   AUTO_VISIBLE_TO_ROLE_ID,
@@ -101,6 +109,8 @@ module.exports = {
   // Support & Suggestions (support.js): Sporax's own forum, or SUPPORT_FORUM_ID for a guild that wants its own.
   SUPPORT_ID: /^\d{5,25}$/.test(process.env.SUPPORT_FORUM_ID || '') ? process.env.SUPPORT_FORUM_ID : IS_SPORAX ? SPORAX_SUPPORT_ID : '',
   DIRECTORY_FILE: process.env.DIRECTORY_FILE || path.join(DATA, 'guild-bots.json'),
+  // This bot's own key for connecting through Sporax (tunnel-link.js). Its public half is in the bot's address.
+  TUNNEL_KEY_FILE: process.env.TUNNEL_KEY_FILE || path.join(DATA, 'tunnel-key.json'),
   // Each listed guild's pill style (colours and effect; its name always comes from Wynncraft). Sporax only.
   GUILD_PILLS_FILE: process.env.GUILD_PILLS_FILE || path.join(DATA, 'guild-pills.json'),
   // Global badges (shown in every guild), made and given only by MycoBridge's creator. Sporax only.

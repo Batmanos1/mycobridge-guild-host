@@ -28,6 +28,7 @@ const FILES = {
   guildBots: config.DIRECTORY_FILE,
   guildPills: config.GUILD_PILLS_FILE,
   globalBadges: config.GLOBAL_BADGES_FILE,
+  tunnelKey: config.TUNNEL_KEY_FILE,
 };
 const nameOf = new Map(Object.entries(FILES).map(([name, file]) => [path.resolve(file), name]));
 

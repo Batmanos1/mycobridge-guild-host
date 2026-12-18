@@ -1,5 +1,15 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.1
+- **No more port forwarding.** Leave the public address empty and your members connect through Sporax, MycoBridge's own bot. Nothing to set up on your network, and it works from any home computer.
+- **End-to-end encrypted.** Each member's game and your bot agree on keys only the two of them know, and your bot proves it's really your bot. Sporax only passes the data on: it can't read or change it, and keeps nothing.
+- **Light on Sporax:** the encryption, compression and pictures are all handled by your bot, so Sporax stays fast for every guild. Big messages are compressed before they're sent.
+- **One bot per guild:** once your guild has a bot, only your guild's owner can change or remove it, and the same bot can't be set up for a second guild. If a second copy of your bot starts (say, the old host left on after moving), it stays off Discord and says so until the first one stops.
+- **Your bot's address is in the app:** Get started (step 6) shows it with a Copy button. Paste it in game once, as before.
+- Have your own secure address (wss://) on a server? Put it in Settings and members connect to it directly, as before.
+- **Smaller, much faster install:** the app is packed into a few files instead of thousands (Windows checked each one, which made installing slow), and only the English language files are included.
+- Needs MycoBridge 1.0.9. Members on an older version keep working as visitors until they update.
+
 ## 1.0.9
 - **First release.** Links your Wynncraft guild's Discord server to the MycoBridge mod (1.0.9 or newer): your Discord channels in the game, guild chat in your Discord, and your own ranks and badges.
 - **The app (Windows):** runs the bot on your computer, with its console, live stats, your data files with backups, this changelog, and a button to download this version's source.

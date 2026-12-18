@@ -8,7 +8,7 @@ This bot links your guild's Discord server to the MycoBridge mod. Once it runs, 
 Every guild runs its own copy of the bot. Your channels, ranks, roles and messages stay on your bot and never go through anyone else's.
 
 ## Two ways to run it
-- **The app (Windows):** download `MycoBridge-Guild-Host-Setup-<version>.exe` from the [releases page](https://github.com/Batmanos1/mycobridge-guild-host/releases) and open it. Its **Get started** page walks you through every step below, with a button that adds the bot to your server with the right permissions. It shows the bot's console, stats, data files and changelog, and keeps your token encrypted on your computer. Your computer must stay on, and members must be able to reach it (port forwarding, or a tunnel that gives a `wss://` address). Connecting through Sporax instead, with nothing to set up on your network, comes in a later update.
+- **The app (Windows):** download `MycoBridge-Guild-Host-Setup-<version>.exe` from the [releases page](https://github.com/Batmanos1/mycobridge-guild-host/releases) and open it. Its **Get started** page walks you through every step below, with a button that adds the bot to your server with the right permissions. It shows the bot's console, stats, data files and changelog, and keeps your token encrypted on your computer. Your computer must stay on while members play. Nothing has to be set up on your network: members connect through Sporax, MycoBridge's own bot, end-to-end encrypted (Sporax only passes the data on and can't read it).
 - **A host (any system):** run the bot on a small Node.js host so it's always online. This guide is for that: follow every step below.
 
 Either way, steps 1, 4 and 5 are the same. In the app, step 3's settings are the fields in **Settings**.
@@ -34,7 +34,7 @@ You'll need:
 4. Start it with `node index.js`. Most hosts have a Start button that does this.
 
 ## 3. The settings (`.env`)
-Only the first six are needed. Leave the rest as they are until you want them.
+Only the first four are needed. Leave the rest as they are until you want them.
 
 | Setting | What it is |
 |---|---|
@@ -42,8 +42,8 @@ Only the first six are needed. Leave the rest as they are until you want them.
 | `GUILD_NAME` | Your Wynncraft guild's exact name, e.g. `MycoRealm`. Only its members can connect. |
 | `GUILD_PREFIX` | Your guild's tag, e.g. `MYCR`. Used to check it's the right guild. |
 | `BRIDGE_CHANNEL_ID` | The Discord channel guild chat is copied into. In Discord, turn on Developer Mode (Settings > Advanced), then right-click the channel and pick **Copy Channel ID**. |
-| `PUBLIC_URL` | The address your host gives the bot, starting with `wss://`, e.g. `wss://my-guild-bot.example.com`. It must be exactly the address players connect to. |
-| `PORT` | The port your host tells you to use. It's often set for you. |
+| `PUBLIC_URL` | Optional. Leave it empty and members connect through Sporax, end-to-end encrypted, with nothing to set up (the bot prints its address when it starts). Only if your host gives the bot its own secure address, put it here (starting with `wss://`, e.g. `wss://my-guild-bot.example.com`) and members connect to it directly. A forwarded port on its own isn't enough: a `wss://` address needs a certificate, which hosts and tunnel services give you. |
+| `PORT` | Only with `PUBLIC_URL`: the port your host tells you to use. It's often set for you. |
 | `DISCORD_INVITE_URL` | Optional. Your server's invite, shown as a **Join Discord** button in the game. |
 | `LINKED_ROLE_ID` | Optional. A role given to members who link their Discord account. |
 | `RANK_EDITORS` | Optional. Players besides the guild owner who may edit ranks and channels (Minecraft names, comma separated). |
@@ -54,9 +54,11 @@ Leave `THEME_CATALOGUE_ID` empty. The theme catalogue and the list of guild bots
 ## 4. Tell MycoBridge where your bot is
 1. Join Wynncraft as your guild's owner or a chief.
 2. Open the MycoBridge menu (`/mb`), go to **Guild editor** and press **Set up MycoBridge for (your guild)**.
-3. Paste your bot's `wss://` address and press **Save**. MycoBridge checks with Wynncraft that you're the owner or a chief.
+3. Paste your bot's address and press **Save**. That's `PUBLIC_URL` if you set one, otherwise the `wss://…/via/…` address the bot prints when it starts (`Members connect at …`). MycoBridge checks with Wynncraft that you're the owner or a chief. Once it's set, only the owner can change it, and the same bot can't be set up for a second guild.
 
-From then on, your members' games connect to your bot by themselves.
+From then on, your members' games connect to your bot by themselves, with nothing to set up.
+
+Run one copy of the bot at a time. Through Sporax, a second copy with the same data (say, the old host left on after moving) is kept off Discord and says so in its console, until the first one stops. Keep `tunnel-key.json` (next to the bot, or in its data folder) private and with the rest of the bot's files: it's what proves to the games that they reached your bot.
 
 ## 5. Set up your channels and ranks
 In the game, open **Guild editor** (`/mb ranks`) as the guild owner:

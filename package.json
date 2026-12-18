@@ -32,7 +32,7 @@
   "build": {
     "appId": "dev.mycobridge.guildhost",
     "productName": "MycoBridge Guild Host",
-    "asar": false,
+    "asar": true,
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -64,10 +64,20 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     },
-    "publish": null
+    "publish": null,
+    "buildVersion": "1.0.9.1",
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**",
+      "node_modules/sharp/**",
+      "node_modules/@img/**"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ]
   },
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
-  }
+  },
+  "mycobridgeVersion": "1.0.9.1"
 }

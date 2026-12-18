@@ -7,10 +7,13 @@ const { app, BrowserWindow, ipcMain, shell, safeStorage, utilityProcess, dialog,
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const crypto = require('crypto');
 const { verify, assetNames, VERSION_RE } = require('../src/update-verify');
 
 const ROOT = path.join(__dirname, '..');
-const VERSION = require('../package.json').version;
+// The release number (it may have 4 parts, like 1.0.9.1; package.json's own version has 3 for the build tools).
+const PKG = require('../package.json');
+const VERSION = PKG.mycobridgeVersion || PKG.version;
 const REPO = 'Batmanos1/mycobridge-guild-host';
 const PAGE = `https://github.com/${REPO}`;
 
@@ -181,6 +184,22 @@ function setFromMongo(on) {
 const INVITE_PERMISSIONS = '17985293312'; // View Channels, Send Messages, Read Message History, Manage Webhooks,
 // Attach Files, Embed Links, Manage Roles, Manage Threads
 
+// The address members' games use: the public address if one is set, else this bot's address through Sporax (made
+// from the public half of its key, tunnel-key.json in the data folder, which the bot makes when it first starts).
+function memberAddress() {
+  const s = readSettings();
+  const own = String(s.values?.PUBLIC_URL || '').trim();
+  if (own) return own;
+  if (stats?.connection?.mode === 'tunnel' && stats.connection.address) return stats.connection.address;
+  try {
+    const saved = JSON.parse(fs.readFileSync(path.join(DATA(), 'tunnel-key.json'), 'utf8'));
+    const raw = crypto.createPublicKey(crypto.createPrivateKey(saved.key)).export({ format: 'der', type: 'spki' }).subarray(12);
+    return `wss://sporax.apps.bot-hosting.cloud/via/${raw.toString('base64url')}`;
+  } catch {
+    return '';
+  }
+}
+
 function setupState() {
   const s = readSettings();
   const v = (k) => String(s.values?.[k] || '').trim();
@@ -189,7 +208,8 @@ function setupState() {
     invited: s.invited === true,
     guild: Boolean(v('GUILD_NAME') && v('GUILD_PREFIX') && v('BRIDGE_CHANNEL_ID')),
     missing: [['GUILD_NAME', 'guild name'], ['GUILD_PREFIX', 'guild tag'], ['BRIDGE_CHANNEL_ID', 'guild chat channel']].filter(([k]) => !v(k)).map(([, l]) => l),
-    address: v('PUBLIC_URL'),
+    address: memberAddress(),
+    tunnel: !v('PUBLIC_URL'),
     running: status === 'running',
     ready: missing().length === 0,
   };
@@ -281,7 +301,7 @@ function missing() {
   const s = readSettings();
   const need = [];
   if (!secret(s, 'DISCORD_TOKEN')) need.push('Discord bot token');
-  for (const [k, label] of [['GUILD_NAME', 'guild name'], ['GUILD_PREFIX', 'guild tag'], ['BRIDGE_CHANNEL_ID', 'guild chat channel'], ['PUBLIC_URL', 'public address']]) {
+  for (const [k, label] of [['GUILD_NAME', 'guild name'], ['GUILD_PREFIX', 'guild tag'], ['BRIDGE_CHANNEL_ID', 'guild chat channel']]) {
     if (!String(s.values?.[k] || '').trim()) need.push(label);
   }
   return need;

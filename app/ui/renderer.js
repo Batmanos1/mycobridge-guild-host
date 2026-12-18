@@ -152,10 +152,10 @@ $('logCopy').addEventListener('click', () => {
 
 async function loadSetup() {
   const s = await window.host.setup.state();
-  const done = { step1: s.token, step2: s.invited, step3: s.guild, step4: Boolean(s.address), step5: s.running, step6: false };
+  const done = { step1: s.token, step2: s.invited, step3: s.guild, step4: true, step5: s.running, step6: false };
   for (const [id, ok] of Object.entries(done)) $(id).classList.toggle('done', ok);
   $('step3Missing').textContent = s.missing.length ? `Still missing: ${s.missing.join(', ')}.` : '';
-  $('setupAddress').textContent = s.address || 'Set the public address first';
+  $('setupAddress').textContent = s.address || 'Start the bot once: its address shows here';
   $('copyAddress').disabled = !s.address;
   $('setupStart').disabled = s.running || !s.ready;
 }
@@ -380,9 +380,18 @@ window.host.onUpdate(renderUpdate);
 // ---- start ----
 
 function connectionNote() {
-  $('connectionNote').textContent = status === 'running'
-    ? 'Members connect to the public address in Settings. If they can\'t, check that this computer is reachable there (port forwarding or a tunnel).'
-    : 'Press Start. The bot needs your Discord bot token, guild name and tag, the guild chat channel and a public address (Settings).';
+  const c = stats?.connection;
+  const tunnel = {
+    online: 'Members connect through Sporax, end-to-end encrypted. Nothing to set up on your network.',
+    connecting: 'Connecting to Sporax…',
+    offline: 'Sporax can\'t be reached right now: members can\'t connect until it\'s back. The bot keeps trying.',
+    unlisted: 'Connected, but not set up in game yet: paste the bot\'s address in MycoBridge (Get started, step 6).',
+    duplicate: 'Another copy of this bot is running (on another computer or host). Stop the one you don\'t use.',
+  };
+  $('connectionNote').textContent = status !== 'running'
+    ? 'Press Start. The bot needs your Discord bot token, guild name and tag, and the guild chat channel (Settings).'
+    : c?.mode === 'tunnel' ? (tunnel[c.state] || tunnel.connecting)
+      : 'Members connect to the public address in Settings. If they can\'t, check that this computer is reachable there.';
 }
 
 window.host.onStatus((s) => {
@@ -391,7 +400,7 @@ window.host.onStatus((s) => {
   connectionNote();
   if (!$('page-setup').classList.contains('hidden')) loadSetup();
 });
-window.host.onStats((s) => { stats = s; renderStatus(); });
+window.host.onStats((s) => { stats = s; renderStatus(); connectionNote(); });
 setInterval(renderStatus, 1000);
 
 (async () => {

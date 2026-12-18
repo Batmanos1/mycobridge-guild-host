@@ -6,7 +6,7 @@
 const { IS_SPORAX } = require('./config');
 
 // Same numbers as the MycoBridge version it comes with. Raise it with every bot update.
-const BOT_VERSION = '1.0.9';
+const BOT_VERSION = '1.0.9.1';
 // Where guild bots are published (GitHub releases, tagged like v1.0.9).
 const RELEASES = 'https://api.github.com/repos/Batmanos1/mycobridge-guild-host/releases/latest';
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;

@@ -198,6 +198,9 @@ async function webpAsGif(still) {
 let ffmpegPath = null;
 try {
   ffmpegPath = require('ffmpeg-static');
+  // In the desktop app the code is packed in app.asar, but programs can't run from inside it: ffmpeg is kept
+  // unpacked next to it (app.asar.unpacked), and is run from there.
+  if (ffmpegPath) ffmpegPath = ffmpegPath.replace(/([\\/])app\.asar([\\/])/, '$1app.asar.unpacked$2');
 } catch {
   console.log('[images] "ffmpeg-static" is not installed: some KLIPY GIFs will only show a short preview (npm install ffmpeg-static)');
 }

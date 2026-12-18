@@ -28,6 +28,7 @@ function startHostStats() {
         players,
         visitors: visitors.size,
         relay: relayStats(),
+        connection: require('./tunnel-link').stats(),
         memory: process.memoryUsage().rss,
       });
     } catch {
