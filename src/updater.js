@@ -2,6 +2,7 @@
 
 // Updates a guild bot that runs on a server (not in the desktop app, which updates itself). When a newer version is
 // out, the console asks "[y/N]"; type y and Enter (on most hosting panels: in the console's command box) to update.
+// Type "check" to look for a newer version at once (it is also checked every hour).
 //   AUTO_UPDATE=ask  (default) ask every time a newer version is found
 //   AUTO_UPDATE=yes  update without asking
 //   AUTO_UPDATE=off  only say that a newer version is out
@@ -34,6 +35,17 @@ let pending = null; // { version, release }
 let installed = '';
 let busy = false;
 let listening = false;
+let checkNow = null;
+// The same version is asked about again at most every 6 hours (checks run every hour).
+const REMIND_MS = 6 * 60 * 60 * 1000;
+let toldAt = 0;
+let toldVersion = '';
+
+// "check" in the console: looks for a newer version now.
+function onCheck(fn) {
+  checkNow = fn;
+  listen();
+}
 
 function listen() {
   if (listening) return;
@@ -42,6 +54,12 @@ function listen() {
     const rl = readline.createInterface({ input: process.stdin, terminal: false });
     rl.on('line', (line) => {
       const answer = line.trim().toLowerCase();
+      if (answer === 'check' || answer === 'update check') {
+        if (busy) return console.log('Already updating…');
+        console.log('Checking for a newer guild bot…');
+        if (checkNow) checkNow();
+        return;
+      }
       if (!pending || busy) return;
       if (answer === 'y' || answer === 'yes' || answer === 'update') install();
       else if (answer === 'n' || answer === 'no') console.log(`Not updating now. Type "update" whenever you want version ${pending.version}.`);
@@ -53,10 +71,14 @@ function listen() {
 }
 
 // Called by version.js with GitHub's newest release, when it is newer than this bot.
-function offer(version, release) {
+function offer(version, release, manual) {
   if (busy || installed === version) return;
   pending = { version, release };
   const m = mode();
+  const now = Date.now();
+  if (m !== 'yes' && !manual && toldVersion === version && now - toldAt < REMIND_MS) return;
+  toldVersion = version;
+  toldAt = now;
   if (m === 'off') {
     console.warn(`A newer MycoBridge guild bot is out: ${version} (this one is ${require('./version').BOT_VERSION}). `
       + `Update it so every feature in the newest MycoBridge works: ${PAGE}`);
@@ -160,4 +182,4 @@ async function install() {
   }
 }
 
-module.exports = { offer, CODE_FILE };
+module.exports = { offer, onCheck, CODE_FILE };

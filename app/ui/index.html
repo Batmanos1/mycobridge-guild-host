@@ -71,7 +71,7 @@
           </div>
           <div class="panel step" id="step3">
             <div class="step-head"><span class="tick"></span><div class="panel-title">3. Fill in your guild</div></div>
-            <p class="muted">In <b>Settings</b>: your guild's name and tag exactly as on Wynncraft, and the Discord channel guild chat goes to. For the channel ID: in Discord, turn on <b>Settings &gt; Advanced &gt; Developer Mode</b>, then right-click the channel and pick <b>Copy Channel ID</b>.</p>
+            <p class="muted">In <b>Settings</b>: your guild's name and tag exactly as on Wynncraft, and (optional) the Discord channel guild chat is copied into. For the channel ID: in Discord, turn on <b>Settings &gt; Advanced &gt; Developer Mode</b>, then right-click the channel and pick <b>Copy Channel ID</b>.</p>
             <p class="muted" id="step3Missing"></p>
             <div class="buttons"><button class="btn small grey" data-goto="settings">Go to Settings</button></div>
           </div>
@@ -142,9 +142,9 @@
                 <input class="input" type="password" id="DISCORD_TOKEN" placeholder="Paste a new token to change it" maxlength="500">
                 <small id="tokenNote">From the Discord Developer Portal, under Bot. Stored encrypted on this computer and never shown again.</small>
               </label>
-              <label class="field"><span>Guild chat channel ID <em class="req">required</em></span>
+              <label class="field"><span>Guild chat channel ID</span>
                 <input class="input" id="BRIDGE_CHANNEL_ID" inputmode="numeric" maxlength="25">
-                <small>Discord: Settings &gt; Advanced &gt; Developer Mode, then right-click the channel &gt; Copy Channel ID.</small>
+                <small>Optional: the channel guild chat is copied into. Left empty, guild chat isn't copied (everything else works). Discord: Settings &gt; Advanced &gt; Developer Mode, then right-click the channel &gt; Copy Channel ID.</small>
               </label>
               <label class="field"><span>Invite link</span>
                 <input class="input" id="DISCORD_INVITE_URL" placeholder="https://discord.gg/yourcode" maxlength="200">
@@ -237,6 +237,7 @@
                 <textarea class="input code" id="extra" rows="5" maxlength="10000" spellcheck="false" placeholder="KEY=value, one per line (see the README for every setting)"></textarea>
               </label>
               <label class="check"><input type="checkbox" id="autoStart"> Start the bot when the app opens</label>
+              <label class="check"><input type="checkbox" id="toTray"> Keep running in the system tray when the window is closed</label>
               <label class="check"><input type="checkbox" id="autoRestart"> Start it again if it stops by itself</label>
             </div>
 

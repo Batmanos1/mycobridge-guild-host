@@ -226,6 +226,7 @@ async function loadSettings() {
   $('MONGODB_URI').placeholder = s.set.MONGODB_URI ? 'Saved (hidden). Paste to change it' : 'Optional';
   $('extra').value = s.extra;
   $('autoStart').checked = s.autoStart;
+  $('toTray').checked = s.toTray;
   $('autoRestart').checked = s.autoRestart;
   if (!s.canEncrypt) msg('settingsMsg', 'This computer can\'t encrypt secrets, so the token can\'t be saved.', false);
 }
@@ -237,7 +238,7 @@ $('settingsForm').addEventListener('submit', async (e) => {
   const secrets = {};
   // Empty boxes leave a saved secret as it is.
   for (const k of ['DISCORD_TOKEN', 'MONGODB_URI']) if ($(k).value.trim()) secrets[k] = $(k).value;
-  const r = await window.host.settings.save({ values, secrets, extra: $('extra').value, autoStart: $('autoStart').checked, autoRestart: $('autoRestart').checked });
+  const r = await window.host.settings.save({ values, secrets, extra: $('extra').value, autoStart: $('autoStart').checked, autoRestart: $('autoRestart').checked, toTray: $('toTray').checked });
   msg('settingsMsg', r.message, r.ok);
   if (r.ok) loadSettings();
 });
@@ -389,7 +390,7 @@ function connectionNote() {
     duplicate: 'Another copy of this bot is running (on another computer or host). Stop the one you don\'t use.',
   };
   $('connectionNote').textContent = status !== 'running'
-    ? 'Press Start. The bot needs your Discord bot token, guild name and tag, and the guild chat channel (Settings).'
+    ? 'Press Start. The bot needs your Discord bot token, and your guild\'s name and tag (Settings).'
     : c?.mode === 'tunnel' ? (tunnel[c.state] || tunnel.connecting)
       : 'Members connect to the public address in Settings. If they can\'t, check that this computer is reachable there.';
 }

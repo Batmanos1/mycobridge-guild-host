@@ -34,14 +34,14 @@ You'll need:
 4. Start it with `node index.js`. Most hosts have a Start button that does this.
 
 ## 3. The settings (`.env`)
-Only the first four are needed. Leave the rest as they are until you want them.
+Only the first three are needed. Leave the rest as they are until you want them.
 
 | Setting | What it is |
 |---|---|
 | `DISCORD_TOKEN` | The token from step 1. |
 | `GUILD_NAME` | Your Wynncraft guild's exact name, e.g. `MycoRealm`. Only its members can connect. |
 | `GUILD_PREFIX` | Your guild's tag, e.g. `MYCR`. Used to check it's the right guild. |
-| `BRIDGE_CHANNEL_ID` | The Discord channel guild chat is copied into. In Discord, turn on Developer Mode (Settings > Advanced), then right-click the channel and pick **Copy Channel ID**. |
+| `BRIDGE_CHANNEL_ID` | Optional. The Discord channel guild chat is copied into. Left empty, guild chat isn't copied (everything else works, and the bot uses the one Discord server it's in). In Discord, turn on Developer Mode (Settings > Advanced), then right-click the channel and pick **Copy Channel ID**. |
 | `PUBLIC_URL` | Optional. Leave it empty and members connect through Sporax, end-to-end encrypted, with nothing to set up (the bot prints its address when it starts). Only if your host gives the bot its own secure address, put it here (starting with `wss://`, e.g. `wss://my-guild-bot.example.com`) and members connect to it directly. A forwarded port on its own isn't enough: a `wss://` address needs a certificate, which hosts and tunnel services give you. |
 | `PORT` | Only with `PUBLIC_URL`: the port your host tells you to use. It's often set for you. |
 | `DISCORD_INVITE_URL` | Optional. Your server's invite, shown as a **Join Discord** button in the game. |

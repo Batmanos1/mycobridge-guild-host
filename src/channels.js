@@ -101,8 +101,8 @@ async function rebuildChannels() {
     ids.forEach((id) => used.add(id));
     built.push({ folder: f, ids });
   }
-  // The guild chat channel is always there.
-  if (!used.has(BRIDGE_CHANNEL_ID)) {
+  // The guild chat channel is always there (when there is one).
+  if (BRIDGE_CHANNEL_ID && !used.has(BRIDGE_CHANNEL_ID)) {
     const name = String(process.env.BRIDGE_FOLDER_NAME || 'Guild').trim().slice(0, 24) || 'Guild';
     built.unshift({ folder: { key: '', name, category: '', see: [], send: [], readonly: false, notify: false, channels: [] }, ids: [BRIDGE_CHANNEL_ID] });
   }
@@ -178,7 +178,7 @@ function mirrorOf(channelId, channel) {
 // ---- for the editor ----
 // Every channel and category of the server the bot can see, in Discord's order, for adding channels and folders.
 function discordChannels() {
-  const guild = discord.channels.cache.get(BRIDGE_CHANNEL_ID)?.guild;
+  const guild = (BRIDGE_CHANNEL_ID && discord.channels.cache.get(BRIDGE_CHANNEL_ID)?.guild) || require('./discord-client').bridge.guild;
   if (!guild) return [];
   const position = (ch) => {
     const parent = ch.parentId ? guild.channels.cache.get(ch.parentId) : null;

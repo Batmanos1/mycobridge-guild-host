@@ -1,5 +1,11 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.2
+- **Keeps running in the system tray.** Closing the window now leaves the app (and your bot) running in the tray. Click the icon to open it again, or right-click it to start or stop the bot, check for updates, or quit. You can turn this off in **Settings**.
+- **Updates show up much sooner.** The app checks every 30 minutes (and when you open it from the tray), and a bot on a server checks every hour. While the app is in the tray, a notification tells you when an update is out.
+- **On a server:** type `check` in the console to look for an update straight away. The same update is only asked about again every 6 hours, so your console doesn't fill up.
+- **The guild chat channel is optional.** Leave it empty and everything else works (your channels, ranks and roles in the game); guild chat just isn't copied to Discord, and members' games don't send it. The bot uses the one Discord server it's in.
+
 ## 1.0.9.1
 - **No more port forwarding.** Leave the public address empty and your members connect through Sporax, MycoBridge's own bot. Nothing to set up on your network, and it works from any home computer.
 - **End-to-end encrypted.** Each member's game and your bot agree on keys only the two of them know, and your bot proves it's really your bot. Sporax only passes the data on: it can't read or change it, and keeps nothing.

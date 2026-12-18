@@ -139,7 +139,8 @@ function relayingUsers() {
 // Only a couple of active players need to report at a time. Everyone else is told to stay quiet.
 // Reports from anyone are still accepted, so an old mod or a missed update loses nothing.
 function electReporters() {
-  const chosen = new Set(relay.pickReporters([...clients], RELAY_REPORTERS));
+  // No guild chat channel: nobody is asked to report guild chat, so mods send none of it.
+  const chosen = new Set(require('./config').BRIDGE_CHANNEL_ID ? relay.pickReporters([...clients], RELAY_REPORTERS) : []);
   for (const ws of clients) {
     const report = chosen.has(ws.id);
     if (ws.reporting !== report && ws.readyState === 1) {

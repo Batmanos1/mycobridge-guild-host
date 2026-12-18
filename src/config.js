@@ -18,7 +18,7 @@ const IS_SPORAX = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, ''
 // The Support & Suggestions forum, on Sporax's Discord: every MycoBridge player can use it from the game.
 const SPORAX_SUPPORT_ID = ''; // Sporax's own forum: not in guild copies
 
-if (![DISCORD_TOKEN, BRIDGE_CHANNEL_ID, GUILD_NAME, GUILD_PREFIX].every(Boolean)) {
+if (![DISCORD_TOKEN, GUILD_NAME, GUILD_PREFIX].every(Boolean)) {
   console.error('Missing values in .env (see .env.example)');
   process.exit(1);
 }
@@ -30,8 +30,9 @@ if (PUBLIC_URL && !/^wss:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/\S*)?$/.test(PUBLIC_URL
 const TUNNEL = !IS_SPORAX && !String(PUBLIC_URL || '').trim();
 
 const ID_RE = /^\d{5,25}$/;
-if (!ID_RE.test(BRIDGE_CHANNEL_ID)) {
-  console.error('BRIDGE_CHANNEL_ID must be a channel id (a long number)');
+// The guild chat channel is optional: without it, guild chat isn't copied to Discord (everything else works).
+if (BRIDGE_CHANNEL_ID && !ID_RE.test(BRIDGE_CHANNEL_ID)) {
+  console.error('BRIDGE_CHANNEL_ID must be a channel id (a long number), or left empty');
   process.exit(1);
 }
 
@@ -63,7 +64,7 @@ function parseFolders() {
     }
     if (name && ids.length) out.push({ name, ids });
   }
-  if (!used.has(BRIDGE_CHANNEL_ID)) {
+  if (BRIDGE_CHANNEL_ID && !used.has(BRIDGE_CHANNEL_ID)) {
     used.add(BRIDGE_CHANNEL_ID);
     out.unshift({ name: String(BRIDGE_FOLDER_NAME || 'Guild').trim().slice(0, 24) || 'Guild', ids: [BRIDGE_CHANNEL_ID] });
   }
@@ -74,7 +75,7 @@ function parseFolders() {
 
 module.exports = {
   DISCORD_TOKEN,
-  BRIDGE_CHANNEL_ID,
+  BRIDGE_CHANNEL_ID: BRIDGE_CHANNEL_ID || '',
   GUILD_NAME,
   GUILD_PREFIX,
   PUBLIC_URL: String(PUBLIC_URL || '').trim(),

@@ -52,6 +52,42 @@ discord.on(Events.ThreadCreate, onThreadCreate);
 discord.on(Events.ThreadUpdate, onThreadUpdate);
 discord.on(Events.ThreadDelete, onThreadDelete);
 
+// The Discord server the bot works in: the guild chat channel's, or without one, the only server the bot is in.
+async function findServer() {
+  if (BRIDGE_CHANNEL_ID) {
+    try {
+      bridge.guild = (await discord.channels.fetch(BRIDGE_CHANNEL_ID)).guild;
+    } catch (err) {
+      console.error(`Could not read the guild chat channel (${BRIDGE_CHANNEL_ID}). Check the ID, and that the bot can see it.`, err.message);
+    }
+    return;
+  }
+  const servers = discord.guilds.cache;
+  if (servers.size === 1) bridge.guild = servers.first();
+  else if (!servers.size) console.warn('The bot isn\'t in a Discord server yet: add it to yours (the app\'s Get started page has a button).');
+  else console.error('The bot is in more than one Discord server. Set the guild chat channel, or remove the bot from the servers it isn\'t for.');
+  if (!bridge.guild) return;
+  console.log(`Discord server: ${bridge.guild.name} (no guild chat channel set, so guild chat isn't copied to Discord)`);
+}
+
+async function registerIn(guild) {
+  if (!guild) return;
+  try {
+    await registerCommands(guild);
+  } catch (err) {
+    console.error('Could not register slash commands. Invite the bot with the applications.commands scope.', err.message);
+  }
+}
+
+// Added to its server after it started (with no guild chat channel set): it's picked up straight away.
+discord.on(Events.GuildCreate, async () => {
+  if (bridge.guild || BRIDGE_CHANNEL_ID) return;
+  await findServer();
+  if (!bridge.guild) return;
+  await channels.rebuildChannels();
+  await registerIn(bridge.guild);
+});
+
 discord.once(Events.ClientReady, async () => {
   console.log(`discord.js ${version} (needs 14.19 or newer for app cards)`);
   console.log(config.TUNNEL
@@ -59,18 +95,13 @@ discord.once(Events.ClientReady, async () => {
     : `${discord.user.username} online, ws on port ${config.PORT}`);
   require('./version').startUpdateChecks();
   await require('./profile').applyProfile(discord);
+  await findServer();
   await channels.rebuildChannels();
-  try {
-    const bridgeChannel = await discord.channels.fetch(BRIDGE_CHANNEL_ID);
-    bridge.guild = bridgeChannel.guild;
-    await registerCommands(bridge.guild);
-  } catch (err) {
-    console.error('Could not register slash commands. Invite the bot with the applications.commands scope.', err.message);
-  }
+  await registerIn(bridge.guild);
   startSticky();
   await setupCatalogue();
   try {
-    await getHook(BRIDGE_CHANNEL_ID, 'guild');
+    if (BRIDGE_CHANNEL_ID) await getHook(BRIDGE_CHANNEL_ID, 'guild');
     for (const id of channels.channelIds()) if (!channels.isReadOnly(id)) await getHook(id, 'chat');
   } catch (err) {
     console.error('Could not set up webhooks. Give the bot the Manage Webhooks permission.', err.message);

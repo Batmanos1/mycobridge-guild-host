@@ -3,7 +3,7 @@
 // MycoBridge Guild Host: a desktop app that runs a guild's MycoBridge bot on the owner's own computer.
 // The bot (index.js and src/, the same code server hosts run) runs in its own process; this file starts and stops it,
 // keeps its settings, and shows its log and stats. The window only gets what preload.js passes on.
-const { app, BrowserWindow, ipcMain, shell, safeStorage, utilityProcess, dialog, net, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, utilityProcess, dialog, net, Menu, Tray, nativeImage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -51,7 +51,7 @@ function readSettings() {
   try {
     return JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8'));
   } catch {
-    return { values: {}, secrets: {}, extra: '', autoStart: false, autoRestart: true };
+    return { values: {}, secrets: {}, extra: '', autoStart: false, autoRestart: true, toTray: true };
   }
 }
 
@@ -96,6 +96,7 @@ function forWindow() {
     extra: String(s.extra || ''),
     autoStart: s.autoStart === true,
     autoRestart: s.autoRestart !== false,
+    toTray: s.toTray !== false,
     fromMongoNext: s.fromMongoNext === true,
     canEncrypt: safeStorage.isEncryptionAvailable(),
   };
@@ -146,7 +147,9 @@ function saveFromWindow(input) {
     extra: String(input?.extra ?? s.extra ?? '').slice(0, 10000),
     autoStart: input?.autoStart === true,
     autoRestart: input?.autoRestart !== false,
+    toTray: input?.toTray !== false,
   });
+  updateTray();
   return { ok: true, message: running() ? 'Saved. Restart the bot to use the new settings.' : 'Saved.' };
 }
 
@@ -206,8 +209,8 @@ function setupState() {
   return {
     token: Boolean(secret(s, 'DISCORD_TOKEN')),
     invited: s.invited === true,
-    guild: Boolean(v('GUILD_NAME') && v('GUILD_PREFIX') && v('BRIDGE_CHANNEL_ID')),
-    missing: [['GUILD_NAME', 'guild name'], ['GUILD_PREFIX', 'guild tag'], ['BRIDGE_CHANNEL_ID', 'guild chat channel']].filter(([k]) => !v(k)).map(([, l]) => l),
+    guild: Boolean(v('GUILD_NAME') && v('GUILD_PREFIX')),
+    missing: [['GUILD_NAME', 'guild name'], ['GUILD_PREFIX', 'guild tag']].filter(([k]) => !v(k)).map(([, l]) => l),
     address: memberAddress(),
     tunnel: !v('PUBLIC_URL'),
     running: status === 'running',
@@ -249,6 +252,7 @@ function send(channel, data) {
 function setStatus(next) {
   status = next;
   send('status', status);
+  updateTray();
 }
 
 // Secrets never reach the log the window shows, even if something prints them.
@@ -301,7 +305,7 @@ function missing() {
   const s = readSettings();
   const need = [];
   if (!secret(s, 'DISCORD_TOKEN')) need.push('Discord bot token');
-  for (const [k, label] of [['GUILD_NAME', 'guild name'], ['GUILD_PREFIX', 'guild tag'], ['BRIDGE_CHANNEL_ID', 'guild chat channel']]) {
+  for (const [k, label] of [['GUILD_NAME', 'guild name'], ['GUILD_PREFIX', 'guild tag']]) {
     if (!String(s.values?.[k] || '').trim()) need.push(label);
   }
   return need;
@@ -452,11 +456,11 @@ async function downloadSource() {
 }
 
 // ---- updates ----
-// Always on: checked when the app opens and every 12 hours. A popup asks before anything is installed. The new
+// Always on: checked when the app opens, every 30 minutes, and when the window is opened from the tray. A popup asks before anything is installed. The new
 // installer must carry MycoBridge's signature (update-verify.js), or it is refused and nothing runs.
 
 const DOWNLOADS = `https://github.com/${REPO}/releases/download/`;
-const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
+const CHECK_EVERY_MS = 30 * 60 * 1000;
 let update = { state: 'none', version: '', message: '' }; // none, available, downloading, installing, failed
 let updateRelease = null;
 let asking = false;
@@ -464,6 +468,7 @@ let asking = false;
 function setUpdate(next) {
   update = { ...update, ...next };
   send('update', update);
+  updateTray();
 }
 
 async function checkForUpdate(manual) {
@@ -484,8 +489,18 @@ async function checkForUpdate(manual) {
   return update;
 }
 
+let toldInTray = '';
 async function askToUpdate() {
   if (asking || !win || win.isDestroyed() || update.state !== 'available') return;
+  // Running in the tray: a notification now, the question when the window is opened.
+  if (!win.isVisible()) {
+    if (toldInTray !== update.version) {
+      toldInTray = update.version;
+      notify(`MycoBridge Guild Host ${update.version} is out`, 'Open the app to update it. Your settings and data are kept.');
+    }
+    updateTray();
+    return;
+  }
   asking = true;
   try {
     const { response } = await dialog.showMessageBox(win, {
@@ -598,17 +613,104 @@ function createWindow() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.on('close', async (e) => {
-    if (!running() || updating) return;
+    if (quitting || updating) return;
+    // Keep running in the tray: the window only hides.
+    if (readSettings().toTray !== false) {
+      e.preventDefault();
+      createTray();
+      win.hide();
+      if (!toldTray) {
+        toldTray = true;
+        notify('Still running in the tray', running() ? 'The bot keeps running. Click the icon to open the app, or right-click to quit.' : 'Click the icon to open the app, or right-click to quit.');
+      }
+      return;
+    }
+    if (!running()) return;
     e.preventDefault();
     const { response } = await dialog.showMessageBox(win, {
       type: 'question', buttons: ['Stop the bot and close', 'Cancel'], defaultId: 1, cancelId: 1,
       message: 'The bot is running.', detail: 'Closing the app stops it, and your members lose the Discord features until it runs again.',
     });
     if (response === 0) {
+      quitting = true;
       await stop();
       win.destroy();
     }
   });
+}
+
+// ---- the system tray ----
+// With "Keep running in the tray" on (the default), closing the window only hides it: the bot keeps running, and the
+// tray icon opens the window again, starts or stops the bot, checks for updates, or quits.
+
+let tray = null;
+let quitting = false;
+let toldTray = false;
+
+function showWindow() {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  // Opened again: a quick update check, and the question if one is waiting.
+  if (update.state === 'available') askToUpdate();
+  else checkForUpdate(false);
+}
+
+function notify(title, content) {
+  if (tray && process.platform === 'win32') tray.displayBalloon({ title, content, iconType: 'info' });
+}
+
+const STATUS_TEXT = { running: 'Bot running', starting: 'Bot starting…', stopping: 'Bot stopping…', crashed: 'Bot stopped (crashed)', stopped: 'Bot stopped' };
+
+function updateTray() {
+  if (!tray) return;
+  const on = running();
+  tray.setToolTip(`MycoBridge Guild Host: ${(STATUS_TEXT[status] || STATUS_TEXT.stopped).toLowerCase()}`);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open MycoBridge Guild Host', click: showWindow },
+    { type: 'separator' },
+    { label: STATUS_TEXT[status] || STATUS_TEXT.stopped, enabled: false },
+    { label: on ? 'Stop the bot' : 'Start the bot', enabled: !['starting', 'stopping'].includes(status), click: () => {
+      if (on) stop();
+      else {
+        const r = start();
+        if (r && r.ok === false) { showWindow(); notify('The bot didn\'t start', r.message); }
+      }
+    } },
+    { label: update.state === 'available' ? `Update to ${update.version}…` : 'Check for updates', click: () => {
+      if (update.state === 'available') showWindow();
+      else checkForUpdate(true).then((u) => { if (u.state !== 'available') notify('MycoBridge Guild Host', u.message || 'You have the newest version.'); });
+    } },
+    { type: 'separator' },
+    { label: 'Quit (stops the bot)', click: () => quitApp() },
+  ]));
+}
+
+function createTray() {
+  if (tray) return;
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'ui', 'icon.png')).resize({ width: 16, height: 16 });
+  tray = new Tray(icon);
+  tray.on('click', showWindow);
+  tray.on('double-click', showWindow);
+  updateTray();
+}
+
+async function quitApp() {
+  if (quitting) return;
+  if (running()) {
+    if (win && !win.isVisible()) showWindow();
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question', buttons: ['Stop the bot and quit', 'Cancel'], defaultId: 1, cancelId: 1,
+      message: 'The bot is running.', detail: 'Quitting stops it, and your members lose the Discord features until it runs again.',
+    });
+    if (response !== 0) return;
+  }
+  quitting = true;
+  await stop();
+  tray?.destroy();
+  tray = null;
+  app.quit();
 }
 
 // Only this app's own window may call these.
@@ -660,9 +762,12 @@ handle('link', (name) => {
   return true;
 });
 
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', () => showWindow());
+// The update installer, or Windows shutting down: closing is allowed then.
+app.on('before-quit', () => { quitting = true; });
 app.whenReady().then(() => {
   createWindow();
+  if (readSettings().toTray !== false) createTray();
   if (readSettings().autoStart) win.webContents.once('did-finish-load', () => start());
   win.webContents.once('did-finish-load', () => setTimeout(() => checkForUpdate(false), 3000));
   setInterval(() => checkForUpdate(false), CHECK_EVERY_MS);

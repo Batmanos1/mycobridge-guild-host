@@ -49,6 +49,8 @@ guildQueue.onFail = (err) => console.error('relay: gave up on a message after re
 
 // A line the mod saw in guild chat. Every player who saw it may report it, it is posted once.
 function handleGuildLine(ws, data) {
+  // No guild chat channel set: guild chat isn't copied to Discord.
+  if (!BRIDGE_CHANNEL_ID) return;
   if (limited(`guild:${ws.uuid}`, 20, 5000)) return;
   const shown = cleanText(data.name, 32);
   const text = cleanText(data.message, 1900);
@@ -165,6 +167,7 @@ function scheduleSticky() {
 }
 
 async function refreshSticky() {
+  if (!BRIDGE_CHANNEL_ID) return;
   if (stickyBusy) return scheduleSticky();
   stickyBusy = true;
   try {
@@ -190,7 +193,7 @@ async function refreshSticky() {
 
 // Any new message in the bridge channel (other than the notice itself) moves the notice back to the bottom.
 function onBridgeMessage(msg) {
-  if (msg.channelId === BRIDGE_CHANNEL_ID && !isSticky(msg)) scheduleSticky();
+  if (BRIDGE_CHANNEL_ID && msg.channelId === BRIDGE_CHANNEL_ID && !isSticky(msg)) scheduleSticky();
 }
 
 // Posts the notice when the bot starts.
