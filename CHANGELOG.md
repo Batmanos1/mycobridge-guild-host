@@ -1,5 +1,10 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.4
+- **Safer pictures.** A GIF made to claim a giant size could crash the game of members on MycoBridge 1.0.8 or older. Your bot no longer passes such GIFs on, and leaves out their links when Discord reports them as huge. MycoBridge 1.0.9 refuses them by itself too.
+- **Ranks never hand out powerful Discord roles.** A rank can't be linked to a role with Administrator, Manage Server, Manage Roles, Manage Channels, Manage Webhooks, Manage Messages, Ban, Kick, Timeout or Mention @everyone. If one of your ranks is already linked to such a role, the bot stops giving it out (people who have it keep it). Use a role without those permissions instead.
+- **Rank editors are locked to their account.** Names in `RANK_EDITORS` still work, but each one is locked to the guild member who has it the first time the bot sees them, so someone who takes that name later can't edit anything. You can also use UUIDs.
+
 ## 1.0.9.3
 - **Channel names stay names.** If Discord has trouble when your bot starts, or the bot can't see a channel any more, members used to see that channel as a long number in the game. Now it keeps its last name, and the bot tries again every minute until it can read it.
 - **The console tells you why.** It says how many channels couldn't be read and Discord's reason (at most every 30 minutes), so you know to check the bot's **View Channel** permission.

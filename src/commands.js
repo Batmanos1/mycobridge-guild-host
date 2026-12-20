@@ -13,6 +13,7 @@ const ranks = require('./ranks');
 const admin = require('./admin');
 const { forgetAllHistory } = require('./messages');
 const catalogue = require('./catalogue');
+const addons = require('./addons');
 
 const COMMANDS = [
   { name: 'link', description: 'Link your Minecraft account to your Discord account' },
@@ -104,7 +105,8 @@ async function onInteraction(i) {
 
 // Registers the commands in the bridge channel's server.
 async function registerCommands(guild) {
-  await guild.commands.set(COMMANDS);
+  // Add-ons' commands (Sporax only) go in the same list: set() replaces every command the bot has here.
+  await guild.commands.set([...COMMANDS, ...addons.commands()]);
 }
 
 module.exports = { onInteraction, registerCommands };

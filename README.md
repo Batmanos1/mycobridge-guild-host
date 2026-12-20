@@ -46,7 +46,7 @@ Only the first three are needed. Leave the rest as they are until you want them.
 | `PORT` | Only with `PUBLIC_URL`: the port your host tells you to use. It's often set for you. |
 | `DISCORD_INVITE_URL` | Optional. Your server's invite, shown as a **Join Discord** button in the game. |
 | `LINKED_ROLE_ID` | Optional. A role given to members who link their Discord account. |
-| `RANK_EDITORS` | Optional. Players besides the guild owner who may edit ranks and channels (Minecraft names, comma separated). |
+| `RANK_EDITORS` | Optional. Players besides the guild owner who may edit ranks and channels (Minecraft names or UUIDs, comma separated). A name is locked to the guild member who has it the first time the bot sees them, so someone who takes the name later gets nothing. |
 | `MONGODB_URI` | Optional. A MongoDB database to keep a copy of the bot's files, in case your host loses them. Without it the bot keeps everything in small files next to it. |
 
 Leave `THEME_CATALOGUE_ID` empty. The theme catalogue and the list of guild bots are shared by everyone and live on Sporax, MycoBridge's own bot.
@@ -66,7 +66,7 @@ In the game, open **Guild editor** (`/mb ranks`) as the guild owner:
 - **Ranks:** add your own ranks and badges, give them colours and descriptions, and link them with Discord roles.
 - **Permissions:** let trusted members help manage.
 
-For Discord roles to follow ranks, the bot's own role must be **above** those roles in your server's role list.
+For Discord roles to follow ranks, the bot's own role must be **above** those roles in your server's role list. For safety, the bot never gives a role with powerful permissions (Administrator, Manage Server, Manage Roles, Manage Channels, Manage Webhooks, Manage Messages, Ban, Kick, Timeout or Mention @everyone).
 
 ## Make it your own
 Give your bot its own name, profile picture, About me, status and activity ("Playing …", "Watching …", "Listening to …", "Competing in …", "Streaming …" or a custom status). In the app: **Settings > Bot profile**. On a server: the `BOT_` settings in `.env`. Or set the name and picture in the Discord Developer Portal as usual.

@@ -20,6 +20,7 @@ process.on('unhandledRejection', (err) => console.error(err));
 
 // Memory running high: drop the caches that can be fetched again (pictures, message history, forum post lists).
 const { onLowMemory } = require('./datastore');
+const addons = require('./addons');
 const { sweepImages } = require('./images');
 const { sweepHistory } = require('./messages');
 const { sweepForums } = require('./forums');
@@ -46,6 +47,8 @@ setInterval(heartbeat, 30000);
 
 registerEvents();
 discord.on(Events.InteractionCreate, onInteraction);
+// Add-ons (Sporax only, see src/addons.js) get their own commands, buttons and forms, in this bot's server only.
+discord.on(Events.InteractionCreate, (i) => addons.handle(i, bridge.guild?.id).catch((err) => console.error('add-ons:', err.message)));
 // Themes shared, renamed, re-tagged or deleted in the catalogue forum.
 // Posts made by hand on Discord are removed: themes are shared from the mod only.
 discord.on(Events.ThreadCreate, onThreadCreate);
@@ -98,6 +101,7 @@ discord.once(Events.ClientReady, async () => {
   await findServer();
   await channels.rebuildChannels();
   await registerIn(bridge.guild);
+  addons.restore(discord);
   startSticky();
   await setupCatalogue();
   try {

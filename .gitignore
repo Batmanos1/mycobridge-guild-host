@@ -30,5 +30,12 @@ update-backup/
 *.update
 data-backup/
 bot-profile.json
+raid-events.json
+raid-events.json.tmp
+raid-events.json.bad
+raid-event-settings.json
+raid-event-settings.json.tmp
+logs-settings.json
+logs-settings.json.tmp
 dist/
 data/

@@ -4,7 +4,7 @@
 // cache of each channel's recent messages.
 const { cleanContent } = require('discord.js');
 const { cleanText, cleanBlock, safeUrl, shared, sweep } = require('./util');
-const { previewUrl, gifSource, directGifs, rememberImages } = require('./images');
+const { previewUrl, gifSource, directGifs, sizeOk, rememberImages } = require('./images');
 const { isMirrored, forumOf } = require('./channels');
 const { links, optedOut } = require('./store');
 const { discord } = require('./discord-client');
@@ -99,6 +99,9 @@ function messageParts(msg) {
   const ref = (img, name, anim = gifSource(img)) => {
     const url = img?.proxyURL || img?.url;
     if (!url || urls.length >= 8 || !previewUrl(url)) return null;
+    // A picture Discord says is huge is only shown as its still preview (which Discord shrinks): mods download GIFs
+    // themselves, and older mods would try to make room for the whole size.
+    if (anim && (img.width || img.height) && !sizeOk(img.width | 0, img.height | 0)) anim = null;
     urls.push(url);
     anims.push(anim);
     // u = small preview, L = large copy, g = GIFs to try: the mod downloads these itself (older mods ignore them).

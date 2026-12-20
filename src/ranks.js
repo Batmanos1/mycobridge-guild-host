@@ -41,7 +41,12 @@ const COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 const SNOWFLAKE_RE = /^\d{5,25}$/;
 const CUSTOM_ID_RE = /^c[0-9a-f]{8}$/;
 const UUID_RE = /^[0-9a-f]{32}$/;
-const EDITORS = new Set(String(RANK_EDITORS || '').split(',').map((s) => s.trim().toLowerCase().replace(/-/g, '')).filter(Boolean));
+// RANK_EDITORS: UUIDs, or Minecraft names. A name is locked to the guild member who had it the first time the bot saw
+// them (kept in ranks.json, editorPins), so someone who takes the name later can't edit anything.
+const EDITOR_LIST = String(RANK_EDITORS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const EDITOR_UUIDS = new Set(EDITOR_LIST.map((s) => s.replace(/-/g, '')).filter((s) => UUID_RE.test(s)));
+const EDITOR_NAMES = new Set(EDITOR_LIST.filter((s) => /^[a-z0-9_]{1,16}$/.test(s) && !UUID_RE.test(s)));
+const NAME_RE = /^[a-z0-9_]{1,16}$/;
 
 const strings = (value) => (Array.isArray(value) ? [...new Set(value.filter((v) => typeof v === 'string'))] : []);
 const colorOf = (value, fallback) => (COLOR_RE.test(String(value)) ? String(value).toUpperCase() : fallback);
@@ -92,9 +97,13 @@ function load() {
   for (const [uuid, p] of Object.entries(raw.prefs && typeof raw.prefs === 'object' ? raw.prefs : {})) {
     if (UUID_RE.test(uuid) && p && typeof p === 'object') prefs[uuid] = cleanPrefs(p, ids);
   }
+  const editorPins = {};
+  for (const [name, uuid] of Object.entries(raw.editorPins && typeof raw.editorPins === 'object' ? raw.editorPins : {})) {
+    if (NAME_RE.test(name) && UUID_RE.test(String(uuid))) editorPins[name] = uuid;
+  }
   return {
     ranks, members: memberMap(raw.members, custom), synced: memberMap(raw.synced, custom), perms: memberMap(raw.perms, new Set(PERMS)),
-    display, prefs,
+    display, prefs, editorPins,
   };
 }
 
@@ -138,9 +147,18 @@ function ranksOf(uuid) {
 }
 
 // The guild's owner edits everything (ranks, channels, permissions), and so does anyone listed in RANK_EDITORS (names
-// or UUIDs).
+// or UUIDs). uuid and name always come from a verified login or Discord link.
 function isEditor(uuid, name = '') {
-  return wynnRank(uuid) === 'owner' || EDITORS.has(uuid) || EDITORS.has(String(name).toLowerCase());
+  if (wynnRank(uuid) === 'owner' || EDITOR_UUIDS.has(uuid)) return true;
+  const n = String(name).toLowerCase();
+  if (!EDITOR_NAMES.has(n)) return false;
+  const pinned = data.editorPins[n];
+  if (pinned) return pinned === uuid;
+  // First time this name is seen: it's locked to this player, but only while they're in the guild.
+  if (!UUID_RE.test(String(uuid)) || !wynnRank(uuid)) return false;
+  data.editorPins[n] = uuid;
+  save();
+  return true;
 }
 
 // Whether this member may do one of PERMS: the owner always, others when given it and while linked to Discord.
@@ -299,11 +317,28 @@ function adminRanks() {
 
 // ---- Discord roles ----
 // Why the bot can't give this role, or '' when it can.
+// Discord permissions a role given by a rank may never have.
+const DANGEROUS = [
+  [PermissionFlagsBits.Administrator, 'Administrator'],
+  [PermissionFlagsBits.ManageGuild, 'Manage Server'],
+  [PermissionFlagsBits.ManageRoles, 'Manage Roles'],
+  [PermissionFlagsBits.ManageChannels, 'Manage Channels'],
+  [PermissionFlagsBits.ManageWebhooks, 'Manage Webhooks'],
+  [PermissionFlagsBits.ManageMessages, 'Manage Messages'],
+  [PermissionFlagsBits.BanMembers, 'Ban Members'],
+  [PermissionFlagsBits.KickMembers, 'Kick Members'],
+  [PermissionFlagsBits.ModerateMembers, 'Timeout Members'],
+  [PermissionFlagsBits.MentionEveryone, 'Mention @everyone'],
+];
+
 function roleProblem(roleId) {
   const guild = bridge.guild;
   const role = guild?.roles.cache.get(roleId);
   if (!role) return 'That Discord role no longer exists.';
   if (role.managed || role.id === guild.id) return `${role.name} is managed by Discord or an app, so it can't be given.`;
+  // Ranks are handed out from the game, so a rank never gives a role with power over the Discord server.
+  const powers = DANGEROUS.filter(([flag]) => role.permissions?.has(flag, false)).map(([, label]) => label);
+  if (powers.length) return `${role.name} has powerful permissions (${powers.join(', ')}), so the bot won't give it. Use a role without them.`;
   const me = guild.members.me;
   if (!me?.permissions.has(PermissionFlagsBits.ManageRoles)) return 'The bot needs the Manage Roles permission.';
   if (me.roles.highest.comparePositionTo(role) <= 0) return `The bot's role has to be above ${role.name} in Discord's role list.`;

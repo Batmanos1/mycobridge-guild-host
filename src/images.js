@@ -25,6 +25,43 @@ const IMAGE_CACHE_BYTES = 6 * 1024 * 1024;
 // The first bytes of every GIF file.
 const isGif = (data) => data.length > 6 && data.toString('latin1', 0, 4) === 'GIF8';
 
+// Largest picture the mod is given. A tiny GIF can claim a huge canvas or frame in its header, and mods 1.0.2 to
+// 1.0.8 make room for that size before checking it (enough to crash the game), so such GIFs are never passed on.
+const MAX_SIDE = 4096;
+const MAX_PIXELS = MAX_SIDE * MAX_SIDE;
+const sizeOk = (w, h) => w > 0 && h > 0 && w <= MAX_SIDE && h <= MAX_SIDE && w * h <= MAX_PIXELS;
+
+// Whether a GIF's canvas and every frame in it are a safe size. Reads only the GIF's block headers, never pixels.
+function gifSizeOk(buf) {
+  if (!isGif(buf) || buf.length < 13) return false;
+  if (!sizeOk(buf.readUInt16LE(6), buf.readUInt16LE(8))) return false;
+  let p = 13;
+  if (buf[10] & 0x80) p += 3 << ((buf[10] & 7) + 1);
+  const skipBlocks = () => {
+    while (p < buf.length && buf[p] !== 0) p += buf[p] + 1;
+    p += 1;
+  };
+  while (p < buf.length) {
+    const block = buf[p];
+    if (block === 0x3b) break;
+    if (block === 0x21) {
+      p += 2;
+      skipBlocks();
+    } else if (block === 0x2c) {
+      if (p + 10 > buf.length) break;
+      if (!sizeOk(buf.readUInt16LE(p + 5), buf.readUInt16LE(p + 7))) return false;
+      const packed = buf[p + 9];
+      p += 10;
+      if (packed & 0x80) p += 3 << ((packed & 7) + 1);
+      p += 1;
+      skipBlocks();
+    } else {
+      break; // damaged: the mod stops reading here too
+    }
+  }
+  return true;
+}
+
 // large = the bigger copy the mod's full-size viewer asks for.
 function previewUrl(raw, large = false) {
   try {
@@ -70,6 +107,7 @@ async function imageBytes(raw, large = false) {
       // Too big or not resizable: the normal small copy.
       bytes = large ? await imageBytes(raw) : await fetchImage(raw);
     }
+    if (isGif(bytes) && !gifSizeOk(bytes)) throw new Error('GIF too big');
     imageCache.set(cacheKey, { at: Date.now(), bytes });
     trimCache(imageCache, 40, IMAGE_CACHE_BYTES);
     return bytes;
@@ -295,7 +333,8 @@ async function animatedBytes(source) {
     return hit.bytes;
   }
   const bytes = await shared(`anim:${key}`, async () => {
-    const found = await findAnimated(source);
+    let found = await findAnimated(source);
+    if (found && !gifSizeOk(found)) found = null;
     // Failures are remembered too, so a GIF that can't be had isn't looked up again on every scroll.
     animCache.set(key, { at: Date.now(), bytes: found });
     // At most 20 GIFs, and at most 8 MB of them, are kept; the oldest go first.
@@ -313,5 +352,5 @@ function sweepImages(now) {
 }
 
 module.exports = {
-  previewUrl, gifSource, directGifs, rememberImages, knownImages, imageBytes, animatedBytes, sweepImages,
+  previewUrl, gifSource, directGifs, gifSizeOk, sizeOk, rememberImages, knownImages, imageBytes, animatedBytes, sweepImages,
 };
