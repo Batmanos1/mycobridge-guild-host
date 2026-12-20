@@ -1,5 +1,10 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.5
+- **Threads in the game.** Public threads in your mirrored channels now show for members on the newest MycoBridge: a card under the message the thread was started on, with its name and message count. Members can open it, read it and reply. Locked threads are read-only.
+- **Private threads are never shown.** Only the people added to them can read them, as on Discord.
+- Members on older MycoBridge versions keep working as before; they just don't see threads.
+
 ## 1.0.9.4
 - **Safer pictures.** A GIF made to claim a giant size could crash the game of members on MycoBridge 1.0.8 or older. Your bot no longer passes such GIFs on, and leaves out their links when Discord reports them as huge. MycoBridge 1.0.9 refuses them by itself too.
 - **Ranks never hand out powerful Discord roles.** A rank can't be linked to a role with Administrator, Manage Server, Manage Roles, Manage Channels, Manage Webhooks, Manage Messages, Ban, Kick, Timeout or Mention @everyone. If one of your ranks is already linked to such a role, the bot stops giving it out (people who have it keep it). Use a role without those permissions instead.

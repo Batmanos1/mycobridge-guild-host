@@ -121,6 +121,8 @@ async function authenticate(ws, data, nonce) {
   }
   // Mods that understand forum channels say so; older ones are never sent forums or their posts.
   ws.forums = hasFeature(data, 'forum');
+  // Mods that show threads (a card under the message, opened like a forum post) say so; older ones never get them.
+  ws.threads = hasFeature(data, 'thread');
   // Mods that can take a message for the window only (never echoed to game chat) say so.
   ws.quiet = hasFeature(data, 'quiet');
   // Mods that can receive themes other players send say so.
@@ -185,7 +187,8 @@ async function onSay(ws, data) {
   if (!target) return;
   if (!channels.canSend(ws, target.parent)) return linkReply(ws, false, 'You can\'t send messages in that channel.');
   if (!target.thread) return postAs(channel, ws.name, text, 'chat', ws.uuid);
-  if (target.thread.locked) return linkReply(ws, false, 'That post is locked.');
+  const what = channels.forumOf(target.thread) ? 'post' : 'thread';
+  if (target.thread.locked) return linkReply(ws, false, `That ${what} is locked.`);
   try {
     await postAs(target.parent, ws.name, text, 'chat', ws.uuid, { threadId: channel });
   } catch {
@@ -194,8 +197,8 @@ async function onSay(ws, data) {
       await target.thread.setArchived(false);
       await postAs(target.parent, ws.name, text, 'chat', ws.uuid, { threadId: channel });
     } catch (err) {
-      console.error(`forum reply failed in ${channel}: ${err.message}`);
-      linkReply(ws, false, 'Couldn\'t reply in that post.');
+      console.error(`${what} reply failed in ${channel}: ${err.message}`);
+      linkReply(ws, false, `Couldn't reply in that ${what}.`);
     }
   }
 }

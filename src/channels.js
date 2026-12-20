@@ -193,26 +193,36 @@ function forumOf(ch) {
   return ch?.isThread?.() && state.forumIds.has(ch.parentId) ? ch.parentId : '';
 }
 
-async function fetchForumThread(id) {
-  if (!ID_RE.test(id)) return null;
-  const ch = discord.channels.cache.get(id) ?? (await fetchChannel(id));
-  return forumOf(ch) ? ch : null;
+// ---- threads ----
+// Public threads in a mirrored text channel (Discord shows them as a card under the message they were started on).
+// Private threads are never mirrored: only the people added to them may read them.
+const PUBLIC_THREADS = new Set([ChannelType.PublicThread, ChannelType.AnnouncementThread]);
+
+// The channel a thread belongs to, if it is a public thread in a mirrored (non-forum) channel.
+function threadOf(ch) {
+  return ch?.isThread?.() && PUBLIC_THREADS.has(ch.type) && state.set.has(ch.parentId) && !state.forumIds.has(ch.parentId)
+    ? ch.parentId
+    : '';
 }
 
-// What a mod may read or write: a normal mirrored channel its ranks can see, or (for forum-aware mods) a post in a
-// mirrored forum they can see. parent is the channel whose settings and webhook apply.
+// What a mod may read or write: a normal mirrored channel its ranks can see, a post in a mirrored forum (forum-aware
+// mods), or a public thread in a mirrored channel (thread-aware mods). parent is the channel whose settings and
+// webhook apply.
 async function targetFor(ws, id) {
   if (state.set.has(id)) return state.forumIds.has(id) || !canSee(ws, id) ? null : { id, parent: id, thread: null };
-  if (!ws.forums) return null;
-  const thread = await fetchForumThread(id);
-  return thread && canSee(ws, thread.parentId) ? { id, parent: thread.parentId, thread } : null;
+  if ((!ws.forums && !ws.threads) || !ID_RE.test(id)) return null;
+  const ch = discord.channels.cache.get(id) ?? (await fetchChannel(id));
+  const parent = (ws.forums && forumOf(ch)) || (ws.threads && threadOf(ch));
+  return parent && canSee(ws, parent) ? { id, parent, thread: ch } : null;
 }
 
-// A Discord message (or channel event) belongs to the mod when it is in a mirrored channel or a mirrored forum's post.
-// Returns null when it doesn't; otherwise { forum } with the forum's id, or '' for a normal channel.
+// A Discord message (or channel event) belongs to the mod when it is in a mirrored channel, a mirrored forum's post, or
+// a public thread in a mirrored channel. Returns null when it doesn't; otherwise { forum, thread } with the forum's or
+// the thread's channel id ('' when it isn't one).
 function mirrorOf(channelId, channel) {
   const forum = forumOf(channel);
-  return state.set.has(channelId) || forum ? { forum } : null;
+  const thread = threadOf(channel);
+  return state.set.has(channelId) || forum || thread ? { forum, thread } : null;
 }
 
 // ---- for the editor ----
@@ -264,6 +274,7 @@ module.exports = {
   canSee,
   canSend,
   forumOf,
+  threadOf,
   targetFor,
   mirrorOf,
   discordChannels,

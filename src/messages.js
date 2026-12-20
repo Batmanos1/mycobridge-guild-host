@@ -2,10 +2,10 @@
 
 // Turns Discord messages into what the mod shows: text, embeds, app cards, files and pictures. Also the short-lived
 // cache of each channel's recent messages.
-const { cleanContent } = require('discord.js');
+const { cleanContent, MessageType } = require('discord.js');
 const { cleanText, cleanBlock, safeUrl, shared, sweep } = require('./util');
 const { previewUrl, gifSource, directGifs, sizeOk, rememberImages } = require('./images');
-const { isMirrored, forumOf } = require('./channels');
+const { isMirrored, forumOf, threadOf } = require('./channels');
 const { links, optedOut } = require('./store');
 const { discord } = require('./discord-client');
 
@@ -76,12 +76,36 @@ function cardsFrom(msg) {
 // Like msg.cleanContent, but mentions of channels the mod shows stay as <#id>, so the mod can show them as "#name"
 // and open them on click. Other channels, users and roles are written out as names, as before.
 function contentFor(msg) {
+  // Discord's notice for a thread started without a message: its content is just the thread's name.
+  if (msg.type === MessageType.ThreadCreated) return 'started a thread';
   const raw = msg.content ?? '';
   if (!raw.includes('<#')) return msg.cleanContent;
   const kept = [];
   const marked = raw.replace(/<#(\d{15,20})>/g, (all, id) => (isMirrored(id) ? `\u0000${kept.push(all) - 1}\u0000` : all));
   if (!kept.length) return msg.cleanContent;
   return cleanContent(marked, msg.channel).replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]);
+}
+
+// The public thread started on a message, as the card shown under it: name, message count, locked and closed.
+// Only for threads in a mirrored channel (never private threads, never a forum post's own first message). A thread
+// started without a message gets its card under Discord's "started a thread" notice, which points to it.
+function startedThreadId(msg) {
+  return msg.type === MessageType.ThreadCreated ? msg.reference?.channelId ?? null : null;
+}
+
+function threadCard(msg, thread = null) {
+  const started = startedThreadId(msg);
+  const id = started ?? msg.id;
+  const t = thread ?? (started ? discord.channels.cache.get(started) : null)
+    ?? msg.thread ?? (msg.hasThread ? discord.channels.cache.get(msg.id) : null);
+  if (!t || t.id !== id || threadOf(t) !== msg.channelId) return null;
+  return {
+    id: t.id,
+    name: cleanText(t.name, 100) || 'Thread',
+    count: Number.isInteger(t.messageCount) ? t.messageCount : 0,
+    locked: Boolean(t.locked),
+    archived: Boolean(t.archived),
+  };
 }
 
 function messageParts(msg) {
@@ -149,7 +173,8 @@ function messageParts(msg) {
     }
   }
   rememberImages(msg.id, { channel: msg.channelId, urls, anims });
-  return { id: msg.id, message: text, embeds, files, images };
+  const thread = threadCard(msg);
+  return { id: msg.id, message: text, embeds, files, images, ...(thread ? { thread } : {}) };
 }
 
 // The mod accepts about 400 KB at a time, so a long history keeps its newest messages.
@@ -166,7 +191,7 @@ function trimPayload(messages, maxBytes = 300000) {
 }
 
 function hasContent(parts) {
-  return Boolean(parts.message || parts.embeds.length || parts.files.length || parts.images.length);
+  return Boolean(parts.message || parts.embeds.length || parts.files.length || parts.images.length || parts.thread);
 }
 
 // Minecraft names of linked players who were @mentioned, so their mod can show a notification.
@@ -187,7 +212,8 @@ function authorName(msg) {
 // embeds can be traced without guessing.
 const emptyWarned = new Set();
 function reportEmpty(msg) {
-  if (emptyWarned.has(msg.channelId)) return;
+  // Discord's own notices (like the one opening a thread) have nothing to show on purpose.
+  if (msg.system || emptyWarned.has(msg.channelId)) return;
   emptyWarned.add(msg.channelId);
   const types = (msg.components || []).map((c) => (c.toJSON?.() ?? c).type);
   console.log(`nothing to show for message ${msg.id} in channel ${msg.channelId} from ${msg.author?.username}: `
@@ -210,6 +236,11 @@ async function fetchHistory(channelId) {
   const ch = await discord.channels.fetch(channelId);
   const fetched = await ch.messages.fetch({ limit: 20 });
   const list = [...fetched.values()].reverse();
+  // Closed threads aren't kept by discord.js, so a message whose thread isn't known yet has it looked up (once: it is
+  // kept afterwards), so its card still shows.
+  const threadIds = list.map((m) => startedThreadId(m) ?? (m.hasThread ? m.id : null)).filter(Boolean);
+  await Promise.all(threadIds.filter((id) => !discord.channels.cache.has(id))
+    .map((id) => discord.channels.fetch(id).catch(() => null)));
   // A forum post always opens with its first message, even when more than 20 replies came after it.
   if (forumOf(ch) && !fetched.has(ch.id)) {
     const starter = await ch.fetchStarterMessage().catch(() => null);
@@ -234,6 +265,7 @@ const forgetAllHistory = () => historyCache.clear();
 const sweepHistory = (now) => sweep(historyCache, now, HISTORY_CACHE_MS);
 
 module.exports = {
+  threadCard,
   messageParts, hasContent, mentionNames, authorName, reportEmpty,
   historyFor, forgetHistory, forgetAllHistory, sweepHistory,
 };
