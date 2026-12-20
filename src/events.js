@@ -94,6 +94,7 @@ function scheduleChannelRefresh() {
 }
 
 function registerEvents() {
+  channels.setRetryHandler(scheduleChannelRefresh);
   discord.on(Events.MessageCreate, onMessageCreate);
   discord.on(Events.MessageDelete, onMessageDelete);
   discord.on(Events.MessageBulkDelete, onMessageBulkDelete);

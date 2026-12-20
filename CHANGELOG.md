@@ -1,5 +1,9 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.3
+- **Channel names stay names.** If Discord has trouble when your bot starts, or the bot can't see a channel any more, members used to see that channel as a long number in the game. Now it keeps its last name, and the bot tries again every minute until it can read it.
+- **The console tells you why.** It says how many channels couldn't be read and Discord's reason (at most every 30 minutes), so you know to check the bot's **View Channel** permission.
+
 ## 1.0.9.2
 - **Keeps running in the system tray.** Closing the window now leaves the app (and your bot) running in the tray. Click the icon to open it again, or right-click it to start or stop the bot, check for updates, or quit. You can turn this off in **Settings**.
 - **Updates show up much sooner.** The app checks every 30 minutes (and when you open it from the tray), and a bot on a server checks every hour. While the app is in the tray, a notification tells you when an update is out.

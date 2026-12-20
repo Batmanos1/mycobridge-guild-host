@@ -399,6 +399,9 @@ function admitVisitor(ws, profile) {
   send(ws, { type: 'visitor', users: modUsers(), badges: modBadges(ws), visitors: visitorUuids() });
   // Global badges, and which guild this visitor is in (for their guild pill), are only on Sporax.
   globalBadges.sendTo(ws);
+  // Set-up guilds' pills at once (the lookup below sends them again once this visitor's own guild is known, and
+  // doesn't if the Wynncraft API is down).
+  directory.sendPillsTo(ws);
   directory.lookUpVisitor(ws).catch(() => {});
   // Guild members' mods show "Visitor" on this player, so they know who is using the mod.
   if (first) {
@@ -521,6 +524,8 @@ function onConnection(ws, req) {
       if (!visitorOnline(ws.uuid)) {
         broadcast({ type: 'visitors', remove: [ws.uuid] }, (c) => c.authed);
         toVisitors({ type: 'visitors', remove: [ws.uuid] });
+        // Their guild pill comes off too (only Sporax keeps pills; elsewhere this does nothing).
+        directory.sendPillsAll();
       }
       releaseIp(ip);
       return;
@@ -533,6 +538,7 @@ function onConnection(ws, req) {
       broadcast({ type: 'users', remove: [ws.uuid] });
       toVisitors({ type: 'users', remove: [ws.uuid] });
       admin.forgetProfile(ws.uuid);
+      directory.sendPillsAll();
     }
     // Another game of the same account is still on: its badge and theme are the ones shown now.
     else if (ws.authed) {

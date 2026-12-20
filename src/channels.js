@@ -24,7 +24,44 @@ const state = {
   info: [], // every channel as the mod is sent it (before each player's access is applied)
 };
 
-const fetchChannel = (id) => discord.channels.fetch(id).catch(() => null);
+// Why each channel couldn't be read on the last rebuild (id -> Discord's error), for the log.
+const readErrors = new Map();
+const fetchChannel = (id) => discord.channels.fetch(id).catch((err) => {
+  readErrors.set(id, err);
+  return null;
+});
+
+// A channel that couldn't be read (Discord having trouble, or the bot lost View Channel) keeps its last name and is
+// tried again every minute, through the handler events.js sets (it rebuilds and sends mods the new list). Deleted
+// channels aren't tried again.
+const RETRY_MS = 60 * 1000;
+const UNKNOWN_CHANNEL = 10003;
+let retryHandler = null;
+let retryTimer = null;
+let toldUnreadable = 0;
+function setRetryHandler(fn) {
+  retryHandler = fn;
+}
+
+function reportUnreadable(fetched) {
+  const unreadable = [...fetched].filter(([, ch]) => !ch).map(([id]) => id);
+  if (!unreadable.length) return;
+  const reasons = [...new Set(unreadable.map((id) => readErrors.get(id)?.message || 'unknown error'))];
+  const now = Date.now();
+  if (now - toldUnreadable > 30 * 60 * 1000) {
+    toldUnreadable = now;
+    console.error(`channels: couldn't read ${unreadable.length} of ${fetched.size} channel(s) on Discord (${reasons.join('; ')}). `
+      + 'Check that the bot can View Channel in them. They keep their last names and are tried again every minute.');
+  }
+  const retry = unreadable.some((id) => readErrors.get(id)?.code !== UNKNOWN_CHANNEL);
+  if (retry && retryHandler && !retryTimer) {
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      retryHandler();
+    }, RETRY_MS);
+    retryTimer.unref?.();
+  }
+}
 
 const kindOf = (ch) => (!ch ? 'missing' : ch.type === ChannelType.GuildCategory ? 'category' : FORUM_TYPES.has(ch.type) ? 'forum'
   : ch.type === ChannelType.GuildAnnouncement ? 'news' : 'text');
@@ -108,6 +145,8 @@ async function rebuildChannels() {
   }
 
   const ids = built.flatMap((b) => b.ids);
+  const oldNames = new Map(state.info.map((c) => [c.id, c.name]));
+  readErrors.clear();
   const fetched = new Map(await Promise.all([...new Set(ids)].map(async (id) => [id, await fetchChannel(id)])));
   const info = [];
   const rules = new Map();
@@ -128,7 +167,7 @@ async function rebuildChannels() {
       const notify = rule.notify ?? (config.NOTIFY_ANNOUNCEMENT_CHANNELS && news);
       if (forum) forums.add(id);
       rules.set(id, { see: rule.see, send: rule.send, readonly: rule.readonly });
-      info.push({ id, name: ch?.name ?? id, folder: folder.name, folderId, readonly: rule.readonly, notify, forum, news });
+      info.push({ id, name: ch?.name ?? oldNames.get(id) ?? id, folder: folder.name, folderId, readonly: rule.readonly, notify, forum, news });
     }
   }
   state.ids = ids;
@@ -137,6 +176,7 @@ async function rebuildChannels() {
   state.rules = rules;
   state.byFolder = byFolder;
   state.info = info;
+  reportUnreadable(fetched);
 }
 
 // The channel list a given mod is sent: only what its ranks can see, read-only where they can't send, and forums
@@ -219,6 +259,7 @@ function adminFolders() {
 module.exports = {
   FORUM_TYPES,
   rebuildChannels,
+  setRetryHandler,
   channelsFor,
   canSee,
   canSend,
