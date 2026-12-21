@@ -1,5 +1,9 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.6
+- **Players outside your guild show their theme's badge.** Members on the newest MycoBridge see it in front of a visitor's name, like their guildmates' badges. A personal theme that isn't in the catalogue still shows the normal mushroom.
+- Nothing about a visitor is kept: their badge goes away when they leave.
+
 ## 1.0.9.5
 - **Threads in the game.** Public threads in your mirrored channels now show for members on the newest MycoBridge: a card under the message the thread was started on, with its name and message count. Members can open it, read it and reply. Locked threads are read-only.
 - **Private threads are never shown.** Only the people added to them can read them, as on Discord.

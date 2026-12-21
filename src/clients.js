@@ -56,7 +56,8 @@ const BADGE_PIXELS = /^([0-9A-Fa-f]{6}|-{6}){56}$/;
 // receiver: the mod they are for (older mods only get badges that are allowed; see badge-check.js).
 function modBadges(receiver) {
   const out = {};
-  for (const c of clients) {
+  // Visitors' badges too: players outside the guild show their theme's badge like everyone else.
+  for (const c of [...clients, ...visitors]) {
     if (!c.uuid || !c.badge || hiddenBadges.has(c.uuid)) continue;
     const b = badgeCheck.badgeFor(Boolean(receiver?.checksBadges), c.badge);
     if (b) out[c.uuid] = b;
@@ -77,7 +78,7 @@ function setBadgeHidden(uuid, hidden) {
 function badgeOf(uuid) {
   if (hiddenBadges.has(uuid)) return null;
   let found = null;
-  for (const c of clients) if (c.uuid === uuid && c.authed) found = c.badge || null;
+  for (const c of [...clients, ...visitors]) if (c.uuid === uuid && c.authed) found = c.badge || null;
   return found;
 }
 
@@ -116,7 +117,7 @@ function setBadge(ws, data) {
 // only while it is allowed.
 function recheckBadges() {
   const changed = new Set();
-  for (const c of clients) {
+  for (const c of [...clients, ...visitors]) {
     if (!c.badge) continue;
     const ok = badgeCheck.isApproved(c.badge.px);
     if (ok !== c.badge.ok) {

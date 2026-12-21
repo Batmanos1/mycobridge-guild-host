@@ -283,6 +283,8 @@ function onBadge(ws, data) {
   setBadge(ws, data);
   // A badge not known from the catalogue yet: its themes are read (once each), and it shows if one has it.
   if (ws.badge && !ws.badge.ok) catalogue.scanBadges();
+  // Nothing about a visitor is kept, and the guild's profiles are for members only.
+  if (ws.visitor) return;
   admin.rememberBadge(ws);
   // Newer mods send the theme's name with it, for the badge box.
   if (data.themeName !== undefined) admin.setTheme(ws, data);
@@ -416,7 +418,10 @@ function admitVisitor(ws, profile) {
 
 // All a visitor may do.
 const VISITOR_TYPES = new Set(['catalogue', 'catalogueGet', 'catalogueChunk', 'catalogueRemove', 'catalogueLike', 'catalogueReport',
-  'registerBot', 'supportList', 'supportHistory', 'supportNew', 'supportReply', 'globalBadgeEdit', 'globalPrefs', 'guildPill']);
+  'registerBot', 'supportList', 'supportHistory', 'supportNew', 'supportReply', 'globalBadgeEdit', 'globalPrefs', 'guildPill',
+  // Their theme's badge, so guild members see it on their nametag (a personal theme not in the catalogue shows the
+  // normal mushroom, as for members).
+  'badge']);
 
 const handlers = new Map([
   ['guild', handleGuildLine],
@@ -527,6 +532,8 @@ function onConnection(ws, req) {
       if (!visitorOnline(ws.uuid)) {
         broadcast({ type: 'visitors', remove: [ws.uuid] }, (c) => c.authed);
         toVisitors({ type: 'visitors', remove: [ws.uuid] });
+        // Their badge comes off too (unless the same player is also in the guild here).
+        if (ws.badge && !isOnline(ws.uuid)) announceBadge(ws.uuid);
         // Their guild pill comes off too (only Sporax keeps pills; elsewhere this does nothing).
         directory.sendPillsAll();
       }
