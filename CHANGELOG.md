@@ -1,5 +1,8 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.13
+- **The app's header fits again.** The credit has its own line under the version, and the header grows to fit, so it no longer pushes up and cuts off the app's name.
+
 ## 1.0.9.12
 - **Visitors' badges show in chat.** Your bot now passes on the names of MycoBridge players outside the guild, so members' games put their theme's badge (or the mushroom) next to their name in chat and the tab list, not only above their head. Members need the newest MycoBridge for this.
 
