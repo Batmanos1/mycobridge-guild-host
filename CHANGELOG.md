@@ -1,5 +1,9 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.8
+- **More reliable connection through Sporax.** If your bot has no address of its own, one oversized message from anyone could cut its connection to Sporax, and every member was dropped until it reconnected. Sporax now stops such messages before they reach your bot, and your bot also accepts more room, so this can't happen again.
+- Nothing changes in how you run the bot.
+
 ## 1.0.9.7
 - **Private log channels.** Run `/logs setup` in your Discord (Manage Server) and the bot makes a **Logs** category with `bank-logs`, `war-logs`, `guild-logs`, `staff-logs`, `member-logs` and `bot-logs`. Nobody can see it except Discord admins and the roles or people you add with `/logs access`, and nobody but the bot can write in it. `/logs status` shows where everything is.
 - **The bot needs Manage Channels and Manage Roles** to make the channels. If it's missing one, `/logs setup` tells you which.

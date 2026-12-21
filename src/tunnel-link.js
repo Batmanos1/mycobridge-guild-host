@@ -26,6 +26,10 @@ const MAX_FROM_GAME = 16 * 1024;
 // Past this much waiting to go out to Sporax, a session that keeps asking for more is closed instead of queued.
 const MAX_QUEUED = 32 * 1024 * 1024;
 const COMPRESS_FROM = 512;
+// The biggest message taken from Sporax. Roomy on purpose: a message over it drops this bot's whole connection (every
+// member at once), so it stays well above what Sporax lets a game send (GAME_MAX in tunnel-hub.js) plus its 4 byte
+// session number. Messages that are really too big end only their own session (see Session.receive).
+const LINK_MAX = 64 * 1024;
 
 let privateKey = null;
 let keyId = '';
@@ -201,7 +205,7 @@ function retry(ms) {
 
 function connectLink() {
   state = 'connecting';
-  const ws = new WebSocket(`${config.SPORAX_URL}/tunnel-host`, { maxPayload: MAX_FROM_GAME + 64, perMessageDeflate: false, handshakeTimeout: 15000 });
+  const ws = new WebSocket(`${config.SPORAX_URL}/tunnel-host`, { maxPayload: LINK_MAX, perMessageDeflate: false, handshakeTimeout: 15000 });
   link = ws;
   let refused = '';
   lastPing = Date.now();
@@ -303,4 +307,4 @@ function stats() {
   return { mode: config.TUNNEL ? 'tunnel' : 'direct', address: config.TUNNEL ? address() : config.PUBLIC_URL, state, sessions: sessions.size };
 }
 
-module.exports = { start, address, stats, SPKI_ED25519 };
+module.exports = { start, address, stats, SPKI_ED25519, LINK_MAX };
