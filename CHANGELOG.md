@@ -1,5 +1,12 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.10
+- **Nothing gets missed while nobody's online.** When a member on the newest MycoBridge opens Wynncraft's Guild Log (`/guild manage` > Guild Log) and looks through its tabs, your bot posts whatever its log channels don't have yet, with the real time it happened and who sent it. Entries already posted are never posted twice.
+- **New channel: economy-logs**, for territory bonuses and upgrades, the guild headquarters and resource warnings. Run `/logs setup` once to add it.
+- **guild-logs** now also gets guild boosts, plus what only the Guild Log has: rewards handed out, invites, rank changes and level ups.
+- **Teleportation scrolls are due back within 1 hour** now (it was 24). If you picked a time yourself with `/logs scrolls`, it stays. A scroll put back with a charge used counts as put back.
+- Your guild's owner and chiefs get a reminder to open the Guild Log when they log in, once a session.
+
 ## 1.0.9.9
 - **In-game logs now really arrive.** Wynncraft hides a few invisible characters at the start of its guild messages, and they stopped your bot from recognising any of them, so nothing reached `bank-logs`, `war-logs` or `guild-logs`. They're ignored now. Members also need MycoBridge 1.0.8.3 or newer, which has the same fix.
 

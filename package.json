@@ -65,7 +65,7 @@
       "deleteAppDataOnUninstall": false
     },
     "publish": null,
-    "buildVersion": "1.0.9.9",
+    "buildVersion": "1.0.9.10",
     "asarUnpack": [
       "node_modules/ffmpeg-static/**",
       "node_modules/sharp/**",
@@ -79,5 +79,5 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
   },
-  "mycobridgeVersion": "1.0.9.9"
+  "mycobridgeVersion": "1.0.9.10"
 }

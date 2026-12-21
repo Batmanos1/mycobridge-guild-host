@@ -168,6 +168,10 @@ async function authenticate(ws, data, nonce) {
   electReporters();
   globalBadges.sendTo(ws);
   directory.sendPillsAll();
+  // The guild's owner and chiefs are reminded to open the Guild Log, so what happened while nobody with MycoBridge was
+  // online gets logged too (newer mods show it once a session; older ones ignore it).
+  const wynnRank = guildRoster().rankOf.get(profile.id);
+  if ((wynnRank === 'owner' || wynnRank === 'chief') && logs.hasLog('bank')) send(ws, { type: 'guildLogSync', last: gameLogs.lastImport() });
   console.log(`member connected (${clients.size} online)`);
 }
 
@@ -442,6 +446,8 @@ const handlers = new Map([
   ['history', onHistory],
   // A guild announcement the member's game saw (bank, wars, new members...), for the Logs category.
   ['gameLog', (ws, data) => gameLogs.report(ws, data.text)],
+  // One page of Wynncraft's Guild Log menu that a member looked at, for what the live lines missed.
+  ['guildLog', (ws, data) => gameLogs.importPage(ws, String(data.tab ?? ''), data.entries)],
   ['image', onImage],
   ['badge', onBadge],
   ['nick', onNick],

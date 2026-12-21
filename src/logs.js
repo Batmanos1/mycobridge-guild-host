@@ -7,7 +7,7 @@
 //
 //   /logs setup                              Manage Server: makes the category and its channels (or repairs them)
 //   /logs access action:add role:@X          Manage Server: let a role (or a person, with user:) read the logs
-//   /logs scrolls hours:24                   Manage Server: when a teleportation scroll not put back is reported
+//   /logs scrolls hours:1                    Manage Server: when a teleportation scroll not put back is reported
 //   /logs status                             Manage Server: where the logs are and who can read them
 //
 // Other code writes with post(kind, text) (this bot's server) or log(client, guildId, kind, text). Lines of one kind are
@@ -32,8 +32,9 @@ const MAX_QUEUE = 300;
 // The kinds of log, each with its own channel, in the order they are listed in Discord.
 const BASE = {
   bank: { channel: 'bank-logs', topic: "The guild bank: who deposited or withdrew what, and teleportation scrolls that weren't put back." },
-  war: { channel: 'war-logs', topic: 'Wars queued, and territories taken or lost.' },
-  guild: { channel: 'guild-logs', topic: 'New members, weekly objectives and guild raids finished.' },
+  war: { channel: 'war-logs', topic: 'Wars queued and started, and territories taken or lost.' },
+  guild: { channel: 'guild-logs', topic: 'Members invited and joining, rank changes, rewards, weekly objectives, boosts, guild raids and level ups.' },
+  economy: { channel: 'economy-logs', topic: 'Territory bonuses and upgrades, the guild headquarters, and resource warnings.' },
   staff: { channel: 'staff-logs', topic: 'Ranks given and taken, rank and permission changes, channel edits, and who can read the logs.' },
   member: { channel: 'member-logs', topic: 'Discord accounts linked and unlinked, and members opting in or out.' },
   bot: { channel: 'bot-logs', topic: 'The bot itself: starts, updates, missing permissions and data storage problems.' },
@@ -46,7 +47,8 @@ const SPORAX_ONLY = {
 const KINDS = config.IS_SPORAX ? { ...SPORAX_ONLY, ...BASE } : BASE;
 const MAX_ACCESS = 25;
 const SCROLL_HOURS = [1, 168];
-const DEFAULT_SCROLL_HOURS = 24;
+const DEFAULT_SCROLL_HOURS = 1;
+const hoursText = (n) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
 
 const COMMAND = {
   name: 'logs',
@@ -88,7 +90,9 @@ class UserError extends Error {}
 
 // ---------------------------------------------------------------- settings
 
-// guildId -> { categoryId, channels: { kind: channelId }, roles: [id], users: [id], scrollHours }
+// guildId -> { categoryId, channels: { kind: channelId }, roles: [id], users: [id], scrollHours, scrollHoursSet }
+// scrollHours counts only when someone chose it with /logs scrolls (scrollHoursSet); before 1.0.9.10 the old default
+// (24) was saved with everything else, and those servers get the new default.
 let settings = load();
 
 function load() {
@@ -109,7 +113,9 @@ const settingsOf = (guildId) => {
     channels,
     roles: ids(s.roles),
     users: ids(s.users),
-    scrollHours: Number.isInteger(s.scrollHours) && s.scrollHours >= SCROLL_HOURS[0] && s.scrollHours <= SCROLL_HOURS[1] ? s.scrollHours : DEFAULT_SCROLL_HOURS,
+    scrollHours: s.scrollHoursSet === true && Number.isInteger(s.scrollHours) && s.scrollHours >= SCROLL_HOURS[0] && s.scrollHours <= SCROLL_HOURS[1]
+      ? s.scrollHours : DEFAULT_SCROLL_HOURS,
+    scrollHoursSet: s.scrollHoursSet === true,
   };
 };
 
@@ -118,6 +124,9 @@ const ownServer = () => require('./discord-client').bridge.guild?.id || null;
 
 // How long a teleportation scroll can be out of the bank before it is reported (game-logs.js).
 const scrollHours = () => settingsOf(ownServer()).scrollHours;
+
+// Whether this bot's Logs category has a channel of this kind.
+const hasLog = (kind) => Boolean(settingsOf(ownServer()).channels[kind]);
 
 // ---------------------------------------------------------------- writing logs
 
@@ -258,7 +267,7 @@ function statusText(s) {
   return [
     channels.join('\n'),
     missing ? '\nRun `/logs setup` to make the missing channels.' : '',
-    `\n**Teleportation scrolls** not put back are reported after **${s.scrollHours} hours**.`,
+    `\n**Teleportation scrolls** not put back are reported after **${hoursText(s.scrollHours)}**.`,
     `\n**Who can read them**\n${whoCanRead(s)}`,
   ].join('');
 }
@@ -305,10 +314,11 @@ async function scrolls(interaction, hours) {
   if (!Number.isInteger(hours) || hours < SCROLL_HOURS[0] || hours > SCROLL_HOURS[1]) throw new UserError('Pick 1 to 168 hours.');
   const s = settingsOf(interaction.guildId);
   s.scrollHours = hours;
+  s.scrollHoursSet = true;
   settings[interaction.guildId] = s;
   save();
-  await interaction.reply(privately(embed('Teleportation scrolls', `A scroll taken from the guild bank and not put back is reported in bank-logs after **${hours} hours**.`)));
-  log(interaction.client, interaction.guildId, 'staff', `📜 <@${interaction.user.id}> set the teleportation scroll limit to ${hours} hours`);
+  await interaction.reply(privately(embed('Teleportation scrolls', `A scroll taken from the guild bank and not put back is reported in bank-logs after **${hoursText(hours)}**.`)));
+  log(interaction.client, interaction.guildId, 'staff', `📜 <@${interaction.user.id}> set the teleportation scroll limit to ${hoursText(hours)}`);
 }
 
 // Returns true when the interaction was /logs.
@@ -349,5 +359,6 @@ module.exports = {
   log,
   post,
   scrollHours,
+  hasLog,
   _test: { reload: () => (settings = load()), settings: () => settings, flushAll: () => Promise.all([...queues.keys()].map((k) => flush(...k.split(':')))) },
 };
