@@ -1,5 +1,8 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.9
+- **In-game logs now really arrive.** Wynncraft hides a few invisible characters at the start of its guild messages, and they stopped your bot from recognising any of them, so nothing reached `bank-logs`, `war-logs` or `guild-logs`. They're ignored now. Members also need MycoBridge 1.0.8.3 or newer, which has the same fix.
+
 ## 1.0.9.8
 - **More reliable connection through Sporax.** If your bot has no address of its own, one oversized message from anyone could cut its connection to Sporax, and every member was dropped until it reconnected. Sporax now stops such messages before they reach your bot, and your bot also accepts more room, so this can't happen again.
 - Nothing changes in how you run the bot.

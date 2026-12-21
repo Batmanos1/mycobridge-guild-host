@@ -24,8 +24,9 @@ const KEEP_LOANS_MS = 30 * 24 * 60 * 60_000;
 const MAX_LOANS = 500;
 const MAX_LINE = 400;
 
-// Wynncraft's icon font uses private-use characters; colour codes start with §.
-const PRIVATE_USE = /[\uE000-\uF8FF]|[\uDB80-\uDBFF][\uDC00-\uDFFF]/g;
+// Wynncraft's icons and spacing: private-use characters, and code points no font has (U+CFFFC and the like, at
+// the start of every line). Colour codes start with §.
+const PRIVATE_USE = /[\p{Co}\p{Cn}]/gu;
 function clean(text) {
   return String(text ?? '')
     .replace(PRIVATE_USE, '')
