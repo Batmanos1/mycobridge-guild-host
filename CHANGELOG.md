@@ -1,5 +1,8 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.11
+- **Guild Log entries now post in order.** When a member opens a Guild Log tab, its pages arrive newest page first. Your bot now waits a few seconds for the rest of the tab, then posts everything together, oldest first. Before, the oldest page ended up at the bottom of the channel.
+
 ## 1.0.9.10
 - **Nothing gets missed while nobody's online.** When a member on the newest MycoBridge opens Wynncraft's Guild Log (`/guild manage` > Guild Log) and looks through its tabs, your bot posts whatever its log channels don't have yet, with the real time it happened and who sent it. Entries already posted are never posted twice.
 - **New channel: economy-logs**, for territory bonuses and upgrades, the guild headquarters and resource warnings. Run `/logs setup` once to add it.

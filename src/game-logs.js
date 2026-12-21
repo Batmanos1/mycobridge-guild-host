@@ -36,6 +36,11 @@ const MAX_POSTED = 40_000;
 // Guild Log entries older than this are posted, but don't start a scroll alert any more.
 const SCROLL_IMPORT_MS = 7 * 24 * 60 * 60_000;
 const MAX_IMPORT_AGE_MS = 365 * 24 * 60 * 60_000;
+// Guild Log pages arrive newest page first: a tab's pages wait until none came for QUIET_MS (at most WAIT_MAX_MS),
+// then are posted together, oldest first.
+const QUIET_MS = Number(process.env.GUILD_LOG_QUIET_MS) || 10_000;
+const WAIT_MAX_MS = 60_000;
+const MAX_WAITING = 2000;
 
 // Wynncraft's icons and spacing: private-use characters, and code points no font has (U+CFFFC and the like, at
 // the start of every line). Colour codes start with §.
@@ -255,9 +260,12 @@ const TABS = { general: 'guild', objectives: 'guild', wars: 'war', economy: 'eco
 const BANK_TABS = new Set(['public_bank', 'hr_bank']);
 const MAX_GROUPS = 60;
 
+// tab -> { groups, since, timer }: pages waiting to be posted.
+const waiting = new Map();
+
 // A member sent the entries on one page of a Guild Log tab: [{ at, text, n }], n = how many times that entry is there
-// with that time (the same thing done several times in one minute shows several times). Only what is missing is
-// posted.
+// with that time (the same thing done several times in one minute shows several times). The page waits for the
+// tab's other pages; then only what is missing is posted. Returns how many entries were taken.
 function importPage(ws, tab, entries) {
   if (!ws?.uuid || ws.visitor || !ws.name || !Object.hasOwn(TABS, tab) || !Array.isArray(entries)) return 0;
   if (entries.length > MAX_GROUPS || limited(`guildlog:${ws.uuid}`, 120, 60_000)) return 0;
@@ -272,10 +280,27 @@ function importPage(ws, tab, entries) {
     const parsed = parse(line);
     // A bank tab has bank entries only.
     if (BANK_TABS.has(tab) && parsed?.kind !== 'bank') continue;
-    groups.push({ at, n, line, parsed });
+    groups.push({ at, n, line, parsed, by: ws.name });
   }
-  // Oldest first, so they read in order in the log.
-  groups.sort((a, b) => a.at - b.at);
+  if (!groups.length) return 0;
+  const now2 = Date.now();
+  let w = waiting.get(tab);
+  if (!w) waiting.set(tab, (w = { groups: [], since: now2, timer: null }));
+  w.groups.push(...groups.slice(0, Math.max(0, MAX_WAITING - w.groups.length)));
+  clearTimeout(w.timer);
+  w.timer = setTimeout(() => postWaiting(tab), Math.max(0, Math.min(QUIET_MS, w.since + WAIT_MAX_MS - now2)));
+  w.timer.unref?.();
+  return groups.length;
+}
+
+// Posts what a tab's pages had that the log does not, oldest first. Returns how many were posted.
+function postWaiting(tab) {
+  const w = waiting.get(tab);
+  if (!w) return 0;
+  waiting.delete(tab);
+  clearTimeout(w.timer);
+  const now = Date.now();
+  const groups = w.groups.sort((a, b) => a.at - b.at);
   let posted = 0;
   for (const g of groups) {
     const id = identityOf(g.parsed, g.line);
@@ -293,7 +318,7 @@ function importPage(ws, tab, entries) {
     }
     for (let k = 0; k < missing; k++) {
       const text = g.parsed ? g.parsed.text : `📜 ${md(g.line)}`;
-      logs.post(TABS[tab], `${text} · <t:${Math.floor(g.at / 1000)}:f> · *from the Guild Log, sent by ${md(ws.name)}*`);
+      logs.post(TABS[tab], `${text} · <t:${Math.floor(g.at / 1000)}:f> · *from the Guild Log, sent by ${md(g.by)}*`);
       remember(id, minute, false);
       if (g.parsed?.bank && isScroll(g.parsed.bank.item) && now - g.at < SCROLL_IMPORT_MS) addScroll(g.parsed.bank, g.at);
       posted += 1;
@@ -399,6 +424,7 @@ module.exports = {
   start,
   _test: {
     clean, parse, checkScrolls, flushSave, prunePosted,
+    flushImports: () => [...waiting.keys()].reduce((n, tab) => n + postWaiting(tab), 0),
     loans: () => stillOut().map((l) => ({ ...l, told: state.told.has(l.id) })),
     reload: () => { flushSave(); state = loadState(); },
     recent: () => recent,
