@@ -83,6 +83,11 @@ const COMMAND = {
       options: [{ type: Opt.Integer, name: 'hours', description: 'Hours (1 to 168)', required: true, min_value: SCROLL_HOURS[0], max_value: SCROLL_HOURS[1] }],
     },
     { type: Opt.Subcommand, name: 'status', description: 'Where the logs are, and who can read them' },
+    {
+      type: Opt.Subcommand,
+      name: 'redo-guild-log',
+      description: "Take down what was copied from Wynncraft's Guild Log, so it is posted again in order",
+    },
   ],
 };
 
@@ -321,6 +326,61 @@ async function scrolls(interaction, hours) {
   log(interaction.client, interaction.guildId, 'staff', `📜 <@${interaction.user.id}> set the teleportation scroll limit to ${hoursText(hours)}`);
 }
 
+// The logs Guild Log entries go to, and how far back their posts are looked for.
+const GUILD_LOG_KINDS = ['guild', 'war', 'economy', 'bank'];
+const GUILD_LOG_MARK = '*from the Guild Log, sent by ';
+const REDO_LOOK_BACK_MS = 120 * 24 * 60 * 60_000;
+const REDO_MAX_SCAN = 5000;
+
+// Deletes this bot's posts copied from the Guild Log (a post that also has other lines keeps those), and makes the bot
+// forget them: the next time someone opens the Guild Log, they are posted again, oldest first. Nothing else is touched.
+async function redoGuildLog(interaction) {
+  if (interaction.guildId !== ownServer()) throw new UserError("Guild Log entries are only posted in this bot's own server.");
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  await Promise.all([...queues.keys()].filter((k) => k.startsWith(`${interaction.guildId}:`)).map((k) => flush(...k.split(':'))));
+  const s = settingsOf(interaction.guildId);
+  const me = interaction.client.user.id;
+  const oldest = Date.now() - REDO_LOOK_BACK_MS;
+  let deleted = 0;
+  let edited = 0;
+  for (const kind of GUILD_LOG_KINDS) {
+    const channel = await fetchChannel(interaction.guild, s.channels[kind]);
+    if (!channel?.isTextBased()) continue;
+    let before;
+    let scanned = 0;
+    while (scanned < REDO_MAX_SCAN) {
+      const batch = await channel.messages.fetch({ limit: 100, ...(before ? { before } : {}) });
+      if (!batch.size) break;
+      for (const m of batch.values()) {
+        scanned += 1;
+        const text = m.author.id === me ? m.embeds[0]?.description : null;
+        if (!text?.includes(GUILD_LOG_MARK)) continue;
+        const keep = text.split('\n').filter((line) => !line.includes(GUILD_LOG_MARK));
+        try {
+          if (keep.length) {
+            await m.edit({ embeds: [EmbedBuilder.from(m.embeds[0]).setDescription(keep.join('\n'))], allowedMentions: { parse: [] } });
+            edited += 1;
+          } else {
+            await m.delete();
+            deleted += 1;
+          }
+        } catch (err) {
+          console.error(`logs: could not take down a Guild Log post in the ${kind} log:`, err.message);
+        }
+      }
+      const last = batch.last();
+      before = last.id;
+      if (last.createdTimestamp < oldest) break;
+    }
+  }
+  const forgot = require('./game-logs').forgetImports();
+  await interaction.editReply({
+    embeds: [embed('Guild Log posts taken down', `Deleted **${deleted}** post${deleted === 1 ? '' : 's'}${edited ? ` and removed Guild Log lines from **${edited}** more` : ''}.\n\nOpen \`/guild manage\` > Guild Log in Wynncraft and go through its tabs: the **${forgot}** entr${forgot === 1 ? 'y is' : 'ies are'} posted again, oldest first. Teleportation scrolls in them are not counted twice.`)],
+    allowedMentions: { parse: [] },
+  });
+  log(interaction.client, interaction.guildId, 'staff', `🧹 <@${interaction.user.id}> took down the posts copied from the Guild Log, to post them again in order`);
+}
+
 // Returns true when the interaction was /logs.
 async function handle(interaction) {
   if (!(interaction.isChatInputCommand?.() && interaction.commandName === COMMAND.name)) return false;
@@ -334,6 +394,7 @@ async function handle(interaction) {
     if (sub === 'setup') await setup(interaction);
     else if (sub === 'access') await access(interaction, o.getString('action'), o.getRole('role'), o.getUser('user'));
     else if (sub === 'scrolls') await scrolls(interaction, o.getInteger('hours'));
+    else if (sub === 'redo-guild-log') await redoGuildLog(interaction);
     else if (sub === 'status') await interaction.reply(privately(embed('Logs', statusText(settingsOf(interaction.guildId)))));
     else throw new UserError('Unknown option.');
   } catch (err) {

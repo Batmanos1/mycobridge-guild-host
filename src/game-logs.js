@@ -41,6 +41,8 @@ const MAX_IMPORT_AGE_MS = 365 * 24 * 60 * 60_000;
 const QUIET_MS = Number(process.env.GUILD_LOG_QUIET_MS) || 10_000;
 const WAIT_MAX_MS = 60_000;
 const MAX_WAITING = 2000;
+// A posted stamp: [minute, 1 = live from chat | 0 = from the Guild Log | REDO = from the Guild Log, taken down].
+const REDO = 2;
 
 // Wynncraft's icons and spacing: private-use characters, and code points no font has (U+CFFFC and the like, at
 // the start of every line). Colour codes start with §.
@@ -146,7 +148,7 @@ function loadState() {
   const posted = new Map();
   for (const [id, stamps] of Object.entries(data.posted && typeof data.posted === 'object' ? data.posted : {})) {
     if (id.length > 500 || !Array.isArray(stamps)) continue;
-    const ok = stamps.filter((s) => Array.isArray(s) && Number.isInteger(s[0]) && (s[1] === 0 || s[1] === 1)).map((s) => [s[0], s[1]]);
+    const ok = stamps.filter((s) => Array.isArray(s) && Number.isInteger(s[0]) && [0, 1, REDO].includes(s[1])).map((s) => [s[0], s[1]]);
     if (ok.length) posted.set(id, ok);
   }
   return { scrolls: scrolls.slice(-MAX_SCROLL_EVENTS), told, posted, lastImport: Number.isFinite(data.lastImport) ? data.lastImport : 0 };
@@ -306,27 +308,56 @@ function postWaiting(tab) {
     const id = identityOf(g.parsed, g.line);
     const minute = minuteOf(g.at);
     const stamps = state.posted.get(id) || [];
+    // Stamps marked REDO were posted from the Guild Log, then taken down by /logs redo-guild-log: they don't count as
+    // posted, but their scrolls were already counted.
     let missing;
+    let near;
     if (g.parsed?.form.repeat) {
       // One war is announced a few times as it gets closer: posted once.
       const windowMin = g.parsed.form.repeat / MINUTE;
-      missing = stamps.some((s) => Math.abs(s[0] - minute) <= windowMin) ? 0 : 1;
+      near = (s) => Math.abs(s[0] - minute) <= windowMin;
+      missing = stamps.some((s) => near(s) && s[1] !== REDO) ? 0 : 1;
     } else {
       // Already posted: the same minute (from anywhere), or live a minute off (the game saw it as the minute turned).
-      const covered = stamps.filter((s) => s[0] === minute || (s[1] === 1 && Math.abs(s[0] - minute) === 1)).length;
+      near = (s) => s[0] === minute;
+      const covered = stamps.filter((s) => (s[0] === minute && s[1] !== REDO) || (s[1] === 1 && Math.abs(s[0] - minute) === 1)).length;
       missing = Math.max(0, g.n - covered);
     }
     for (let k = 0; k < missing; k++) {
       const text = g.parsed ? g.parsed.text : `📜 ${md(g.line)}`;
       logs.post(TABS[tab], `${text} · <t:${Math.floor(g.at / 1000)}:f> · *from the Guild Log, sent by ${md(g.by)}*`);
-      remember(id, minute, false);
-      if (g.parsed?.bank && isScroll(g.parsed.bank.item) && now - g.at < SCROLL_IMPORT_MS) addScroll(g.parsed.bank, g.at);
+      const again = stamps.find((s) => s[1] === REDO && near(s));
+      if (again) {
+        again[1] = 0;
+      } else {
+        remember(id, minute, false);
+        if (g.parsed?.bank && isScroll(g.parsed.bank.item) && now - g.at < SCROLL_IMPORT_MS) addScroll(g.parsed.bank, g.at);
+      }
       posted += 1;
     }
   }
   state.lastImport = now;
   save();
   return posted;
+}
+
+// /logs redo-guild-log took the posts copied from the Guild Log down: they are posted again, in order, the next time
+// someone opens it. Returns how many entries were forgotten.
+function forgetImports() {
+  let n = 0;
+  for (const stamps of state.posted.values()) {
+    for (const s of stamps) {
+      if (s[1] === 0) {
+        s[1] = REDO;
+        n += 1;
+      }
+    }
+  }
+  for (const w of waiting.values()) clearTimeout(w.timer);
+  waiting.clear();
+  state.lastImport = 0;
+  save();
+  return n;
 }
 
 // When entries were last sent from the Guild Log (0 = never).
@@ -419,6 +450,7 @@ function flushSave() {
 module.exports = {
   report,
   importPage,
+  forgetImports,
   lastImport,
   TABS,
   start,
