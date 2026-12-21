@@ -116,6 +116,10 @@ module.exports = {
   GUILD_PILLS_FILE: process.env.GUILD_PILLS_FILE || path.join(DATA, 'guild-pills.json'),
   // Global badges (shown in every guild), made and given only by MycoBridge's creator. Sporax only.
   GLOBAL_BADGES_FILE: process.env.GLOBAL_BADGES_FILE || path.join(DATA, 'global-badges.json'),
+  // The private log channels (/logs): which channels, who can read them, the scroll limit.
+  LOGS_FILE: process.env.LOGS_FILE || path.join(DATA, 'logs-settings.json'),
+  // Teleportation scrolls taken from the guild bank and not put back yet (game-logs.js).
+  GAME_LOGS_FILE: process.env.GAME_LOGS_FILE || path.join(DATA, 'game-logs.json'),
   // MycoBridge's creator (Batmanos1): the only Minecraft account that can make and give global badges.
   CREATOR_UUID: '', // set on Sporax only
   // Besides the guild's owner, these players (Minecraft names or UUIDs, comma separated) may edit ranks and channels.

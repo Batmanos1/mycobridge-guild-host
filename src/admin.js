@@ -243,6 +243,7 @@ async function onRankGive(ws, data) {
   rankReply(ws, result.ok, result.message);
   if (!result.ok) return;
   console.log(`ranks: ${ws.name} ${add ? 'gave' : 'took'} ${rank.name} ${add ? 'to' : 'from'} ${target.name}`);
+  require('./logs').post('staff', `🎖️ **${ws.name}** ${add ? 'gave' : 'took'} the **${rank.name}** rank ${add ? 'to' : 'from'} **${target.name}**`);
   // The player hears about it, if they're on.
   if (target.uuid !== ws.uuid) {
     for (const c of clients) {
@@ -377,6 +378,7 @@ async function onRankEdit(ws, data) {
   }
   if (error) return adminReply(ws, false, error);
   console.log(`ranks: ${ws.name} edited the ranks (${data.op})`);
+  require('./logs').post('staff', `🛠️ **${ws.name}** edited the ranks (${data.op})`);
   // A newly linked role is put in step at once.
   if ((data.op === 'update' && data.role !== undefined) || data.op === 'createRole') await ranks.syncAll();
   adminReply(ws, true, '');
@@ -392,6 +394,7 @@ async function onChannelEdit(ws, data) {
   const error = channelConfig.edit(String(data.op ?? ''), data, (id) => id === BRIDGE_CHANNEL_ID);
   if (error) return adminReply(ws, false, error);
   console.log(`channels: ${ws.name} edited the channels (${data.op})`);
+  require('./logs').post('staff', `🛠️ **${ws.name}** edited the channels (${data.op})`);
   await channels.rebuildChannels();
   adminReply(ws, true, '');
   refreshAll();
@@ -410,6 +413,7 @@ function onPermEdit(ws, data) {
   const error = ranks.setPerm(uuid, String(data.perm ?? ''), data.on === true);
   if (error) return adminReply(ws, false, error);
   console.log(`ranks: ${ws.name} ${data.on === true ? 'gave' : 'took'} the ${data.perm} permission ${data.on === true ? 'to' : 'from'} ${who.name}`);
+  require('./logs').post('staff', `🔑 **${ws.name}** ${data.on === true ? 'gave' : 'took'} the **${data.perm}** permission ${data.on === true ? 'to' : 'from'} **${who.name}**`);
   adminReply(ws, true, '');
   refreshPlayer(uuid);
   sendAdmin();

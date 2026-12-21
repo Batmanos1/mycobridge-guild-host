@@ -14,6 +14,7 @@ const admin = require('./admin');
 const { forgetAllHistory } = require('./messages');
 const catalogue = require('./catalogue');
 const addons = require('./addons');
+const logs = require('./logs');
 
 const COMMANDS = [
   { name: 'link', description: 'Link your Minecraft account to your Discord account' },
@@ -21,6 +22,7 @@ const COMMANDS = [
   { name: 'optout', description: 'Stop your messages being shown in the Minecraft mod' },
   { name: 'optin', description: 'Allow your messages to be shown in the Minecraft mod again' },
   { name: 'bridge', description: 'What this bot does, and how to report a problem' },
+  logs.COMMAND,
   // Only for people who may manage threads (moderators); used inside a theme catalogue post.
   {
     name: 'catalogue-unhide',
@@ -66,17 +68,20 @@ const handlers = new Map([
     await setRole(i.user.id, false);
     await ranks.onUnlink(uuid, i.user.id);
     admin.announceLinked();
+    logs.post('member', `🔗 <@${i.user.id}> unlinked their Minecraft account`);
     await say(roleName() ? `Unlinked, and the **${roleName()}** role was removed.` : 'Unlinked.');
   }],
   ['optout', async (i, say) => {
     optedOut.add(i.user.id);
     saveOptOut();
+    logs.post('member', `🙈 <@${i.user.id}> opted out: their messages aren't shown in the mod`);
     forgetAllHistory();
     await say('Done. Your messages will no longer be shown in the Minecraft mod. Messages already shown can\'t be taken back from people\'s screens, and none are stored. /optin undoes this.');
   }],
   ['optin', async (i, say) => {
     optedOut.delete(i.user.id);
     saveOptOut();
+    logs.post('member', `👀 <@${i.user.id}> opted back in: their messages are shown in the mod again`);
     forgetAllHistory();
     await say('Your messages can be shown in the Minecraft mod again.');
   }],
@@ -93,6 +98,7 @@ const handlers = new Map([
 
 async function onInteraction(i) {
   if (!i.isChatInputCommand() || !bridge.guild || i.guildId !== bridge.guild.id) return;
+  if (i.commandName === logs.COMMAND.name) return logs.handle(i);
   const handler = handlers.get(i.commandName);
   if (!handler) return;
   const say = (content) => i.reply({ content, flags: MessageFlags.Ephemeral });

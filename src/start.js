@@ -21,6 +21,8 @@ process.on('unhandledRejection', (err) => console.error(err));
 // Memory running high: drop the caches that can be fetched again (pictures, message history, forum post lists).
 const { onLowMemory } = require('./datastore');
 const addons = require('./addons');
+const logs = require('./logs');
+const gameLogs = require('./game-logs');
 const { sweepImages } = require('./images');
 const { sweepHistory } = require('./messages');
 const { sweepForums } = require('./forums');
@@ -102,6 +104,9 @@ discord.once(Events.ClientReady, async () => {
   await channels.rebuildChannels();
   await registerIn(bridge.guild);
   addons.restore(discord);
+  logs.restore(discord);
+  gameLogs.start();
+  logs.post('bot', `🟢 Started · ${config.IS_SPORAX ? 'Sporax' : 'guild bot'} ${require('./version').BOT_VERSION}`);
   startSticky();
   await setupCatalogue();
   try {

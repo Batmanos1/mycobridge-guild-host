@@ -1,5 +1,13 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.7
+- **Private log channels.** Run `/logs setup` in your Discord (Manage Server) and the bot makes a **Logs** category with `bank-logs`, `war-logs`, `guild-logs`, `staff-logs`, `member-logs` and `bot-logs`. Nobody can see it except Discord admins and the roles or people you add with `/logs access`, and nobody but the bot can write in it. `/logs status` shows where everything is.
+- **The bot needs Manage Channels and Manage Roles** to make the channels. If it's missing one, `/logs setup` tells you which.
+- **In-game logs:** members on the newest MycoBridge pass on Wynncraft's own guild announcements: guild bank deposits and withdrawals, wars queued, territories taken or lost, new members, weekly objectives and guild raids finished. When several members are online each line is still posted once, and one only a single game saw is marked "seen by 1 player".
+- **Teleportation scrolls:** a scroll taken from the guild bank and not put back within 24 hours is posted in `bank-logs`, and again if it comes back late. Change the time with `/logs scrolls hours:` (1 to 168). Only withdrawals two games saw (or the only game online) count, so one made-up line can't blame anyone.
+- **staff-logs:** ranks given and taken, rank and permission changes, and channel edits from the in-game editor. **member-logs:** Discord accounts linked and unlinked, and opting in or out. **bot-logs:** the bot starting, updates, missing permissions and a full disk.
+- Log lines never ping anyone. Members on older MycoBridge versions keep working as before; they just don't send in-game logs.
+
 ## 1.0.9.6
 - **Players outside your guild show their theme's badge.** Members on the newest MycoBridge see it in front of a visitor's name, like their guildmates' badges. A personal theme that isn't in the catalogue still shows the normal mushroom.
 - Nothing about a visitor is kept: their badge goes away when they leave.

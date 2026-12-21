@@ -31,6 +31,8 @@ const admin = require('./admin');
 const ranks = require('./ranks');
 const tunnelHub = require('./tunnel-hub');
 const tunnelLink = require('./tunnel-link');
+const gameLogs = require('./game-logs');
+const logs = require('./logs');
 
 // The address players connect to: PUBLIC_URL, or this bot's address through Sporax (tunnel-link.js).
 const ownAddress = () => PUBLIC_URL || tunnelLink.address();
@@ -176,6 +178,7 @@ function warnNoAccess(channel, message) {
   if (accessWarned.has(channel)) return;
   accessWarned.add(channel);
   console.error(message);
+  logs.post('bot', `⚠️ ${message.replace(/^[a-z]+: /, '')}`);
 }
 
 // A message the mod typed in a channel or forum post.
@@ -325,6 +328,7 @@ async function onLink(ws, data) {
   }
   links[pending.discordId] = { uuid: ws.uuid, name: ws.name };
   saveLinks();
+  logs.post('member', `🔗 <@${pending.discordId}> linked their Minecraft account **${ws.name}**`);
   await setRole(pending.discordId, true);
   linkReply(ws, true, 'Linked to your Discord account.');
   admin.rememberBadge(ws);
@@ -436,6 +440,8 @@ const handlers = new Map([
   ['forum', onForum],
   ['post', onPost],
   ['history', onHistory],
+  // A guild announcement the member's game saw (bank, wars, new members...), for the Logs category.
+  ['gameLog', (ws, data) => gameLogs.report(ws, data.text)],
   ['image', onImage],
   ['badge', onBadge],
   ['nick', onNick],

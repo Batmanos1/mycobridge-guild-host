@@ -164,6 +164,7 @@ async function install() {
     installed = version;
     pending = null;
     console.log(`Guild bot ${version} installed (${files.length} files). The old files are in update-backup/.`);
+    require('./logs').post('bot', `⬆️ Guild bot ${version} installed. Restart the bot to use it`);
 
     if (deps(oldPkg) !== deps(newPkg)) {
       console.log('Installing the packages it needs (npm install)…');

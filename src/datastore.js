@@ -28,6 +28,8 @@ const FILES = {
   guildBots: config.DIRECTORY_FILE,
   guildPills: config.GUILD_PILLS_FILE,
   globalBadges: config.GLOBAL_BADGES_FILE,
+  logs: config.LOGS_FILE,
+  gameLogs: config.GAME_LOGS_FILE,
   tunnelKey: config.TUNNEL_KEY_FILE,
 };
 const nameOf = new Map(Object.entries(FILES).map(([name, file]) => [path.resolve(file), name]));
@@ -250,7 +252,10 @@ function writeLocal(file, text) {
       // nothing to clean up
     }
     if (err.code === 'ENOSPC' || err.code === 'EDQUOT') {
-      if (!diskLow) console.error(`data: the disk is full${enabled() ? ', data files are kept in MongoDB' : ''}`);
+      if (!diskLow) {
+        console.error(`data: the disk is full${enabled() ? ', data files are kept in MongoDB' : ''}`);
+        require('./logs').post('bot', `💾 The disk is full${enabled() ? ': data files are kept in MongoDB' : ': data may not be saved'}`);
+      }
       diskLow = true;
     } else {
       console.error(`data: couldn't write ${path.basename(file)}: ${err.message}`);
@@ -339,7 +344,10 @@ function checkDisk() {
     lastDiskTry = now;
     diskLow = false;
     for (const [name, { file, json }] of [...skippedOnDisk]) if (writeLocal(file, json)) skippedOnDisk.delete(name);
-    if (!diskLow) console.log('data: there is room on the disk again, the data files there are up to date');
+    if (!diskLow) {
+      console.log('data: there is room on the disk again, the data files there are up to date');
+      require('./logs').post('bot', '💾 There is room on the disk again');
+    }
   }
 }
 

@@ -113,6 +113,7 @@ function relayOptCommand(who, shown, keys, out) {
   saveRelayOptOut();
   const name = who?.name || shown;
   console.log(`relay: ${name} opted ${out ? 'out' : 'in'}`);
+  require('./logs').post('member', `📡 **${name}** opted ${out ? 'out of' : 'back in to'} the guild chat relay`);
   postRelayNotice(name, who?.uuid, out).catch((err) => console.error('relay: could not post the opt notice:', err.message));
 }
 
