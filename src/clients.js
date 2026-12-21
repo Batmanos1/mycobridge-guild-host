@@ -21,6 +21,12 @@ function toVisitors(payload) {
 
 // The Minecraft UUIDs of every visitor using the mod right now, once each.
 const visitorUuids = () => [...new Set([...visitors].map((c) => c.uuid).filter(Boolean))];
+// uuid -> Minecraft name of those visitors, so mods find their chat lines too. Older mods ignore it.
+function visitorNames() {
+  const out = {};
+  for (const c of visitors) if (c.uuid && c.name) out[c.uuid] = c.name;
+  return out;
+}
 const visitorOnline = (uuid) => [...visitors].some((c) => c.uuid === uuid);
 
 const toAll = () => true;
@@ -159,6 +165,6 @@ function electReporters() {
 }
 
 module.exports = {
-  clients, broadcast, visitors, toVisitors, visitorUuids, visitorOnline, toAll, toAuthed, toForumMods, connectionsOf, isOnline,
+  clients, broadcast, visitors, toVisitors, visitorUuids, visitorNames, visitorOnline, toAll, toAuthed, toForumMods, connectionsOf, isOnline,
   modUsers, modUserNames, modBadges, badgeOf, announceBadge, setBadge, recheckBadges, setBadgeHidden, relayingUsers, electReporters,
 };

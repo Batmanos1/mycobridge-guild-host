@@ -1,5 +1,8 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.12
+- **Visitors' badges show in chat.** Your bot now passes on the names of MycoBridge players outside the guild, so members' games put their theme's badge (or the mushroom) next to their name in chat and the tab list, not only above their head. Members need the newest MycoBridge for this.
+
 ## 1.0.9.11
 - **Guild Log entries now post in order.** When a member opens a Guild Log tab, its pages arrive newest page first. Your bot now waits a few seconds for the rest of the tab, then posts everything together, oldest first. Before, the oldest page ended up at the bottom of the channel.
 - **New: `/logs redo-guild-log`.** Fixes Guild Log posts that came out in the wrong order. Your bot deletes its posts copied from the Guild Log and forgets them; the next time someone opens the Guild Log, they're posted again, oldest first. Lines posted live from chat, scroll alerts and everything else stay. Scrolls aren't counted twice.

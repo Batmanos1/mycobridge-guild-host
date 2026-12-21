@@ -14,7 +14,7 @@ const { verifyWithMojang, isGuildMember, refreshGuild, guildRoster, rosterFresh 
 const { links, nicks, saveLinks, saveNicks, linkedByUuid } = require('./store');
 const channels = require('./channels');
 const {
-  clients, broadcast, setBadgeHidden, visitors, toVisitors, visitorUuids, visitorOnline, isOnline, connectionsOf, modUsers, modUserNames, modBadges, announceBadge, setBadge,
+  clients, broadcast, setBadgeHidden, visitors, toVisitors, visitorUuids, visitorNames, visitorOnline, isOnline, connectionsOf, modUsers, modUserNames, modBadges, announceBadge, setBadge,
   relayingUsers, electReporters,
 } = require('./clients');
 const { knownImages, imageBytes, animatedBytes, sweepImages } = require('./images');
@@ -147,6 +147,7 @@ async function authenticate(ws, data, nonce) {
   send(ws, {
     type: 'ready', channels: list, bridge: BRIDGE_CHANNEL_ID, invite: INVITE, guild: bridge.guild?.id ?? '',
     users: modUsers(), names: modUserNames(), relaying: relayingUsers(), badges: modBadges(ws), visitors: visitorUuids(),
+    visitorNames: visitorNames(),
   });
   // The player's ranks and what they may give, and everyone's theme and ranks for the badge boxes.
   admin.refresh(ws);
@@ -409,7 +410,7 @@ function admitVisitor(ws, profile) {
   ws.checksBadges = true;
   visitors.add(ws);
   // visitors: the other MycoBridge players outside the guild, so players on other guilds' bots see "Visitor" too.
-  send(ws, { type: 'visitor', users: modUsers(), badges: modBadges(ws), visitors: visitorUuids() });
+  send(ws, { type: 'visitor', users: modUsers(), badges: modBadges(ws), visitors: visitorUuids(), visitorNames: visitorNames() });
   // Global badges, and which guild this visitor is in (for their guild pill), are only on Sporax.
   globalBadges.sendTo(ws);
   // Set-up guilds' pills at once (the lookup below sends them again once this visitor's own guild is known, and
@@ -418,8 +419,9 @@ function admitVisitor(ws, profile) {
   directory.lookUpVisitor(ws).catch(() => {});
   // Guild members' mods show "Visitor" on this player, so they know who is using the mod.
   if (first) {
-    broadcast({ type: 'visitors', add: [profile.id] }, (c) => c.authed);
-    toVisitors({ type: 'visitors', add: [profile.id] });
+    const added = { type: 'visitors', add: [profile.id], names: { [profile.id]: profile.name } };
+    broadcast(added, (c) => c.authed);
+    toVisitors(added);
   }
   console.log(`visitor connected (${visitors.size} visitors)`);
 }
