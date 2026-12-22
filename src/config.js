@@ -13,8 +13,18 @@ const {
 } = process.env;
 
 // Sporax's address, as built into the mod (BridgeConfig.DEFAULT_URL). Only the bot there keeps the guild bot list.
+// Addresses are always written with it (the guild bot list, tunnel addresses), so every version of the mod
+// understands them.
 const SPORAX_URL = 'wss://sporax.apps.bot-hosting.cloud';
-const IS_SPORAX = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '').toLowerCase() === SPORAX_URL;
+// The same server under MycoBridge's own domain: connected to first (some internet providers block the host's name).
+const HUB_URL = 'wss://hub.sporax.org';
+// An address on the hub, written the usual way (with SPORAX_URL).
+function canonicalUrl(url) {
+  const u = String(url || '').trim();
+  const lower = u.toLowerCase();
+  return lower === HUB_URL || lower.startsWith(`${HUB_URL}/`) ? SPORAX_URL + u.slice(HUB_URL.length) : u;
+}
+const IS_SPORAX = canonicalUrl(process.env.PUBLIC_URL).replace(/\/+$/, '').toLowerCase() === SPORAX_URL;
 // The Support & Suggestions forum, on Sporax's Discord: every MycoBridge player can use it from the game.
 const SPORAX_SUPPORT_ID = ''; // Sporax's own forum: not in guild copies
 
@@ -78,8 +88,11 @@ module.exports = {
   BRIDGE_CHANNEL_ID: BRIDGE_CHANNEL_ID || '',
   GUILD_NAME,
   GUILD_PREFIX,
-  PUBLIC_URL: String(PUBLIC_URL || '').trim(),
+  // Sporax answers with its usual address, whichever of its names PUBLIC_URL uses.
+  PUBLIC_URL: IS_SPORAX ? SPORAX_URL : String(PUBLIC_URL || '').trim(),
   SPORAX_URL,
+  HUB_URL,
+  canonicalUrl,
   TUNNEL,
   LINKED_ROLE_ID,
   REPORT_CONTACT,

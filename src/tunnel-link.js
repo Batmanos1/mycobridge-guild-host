@@ -38,6 +38,7 @@ let link = null;
 let state = 'off'; // off, connecting, online, unlisted, duplicate, offline
 let retryTimer = null;
 let retryMs = 5000;
+let useOldName = false;
 let lastPing = 0;
 const instance = crypto.randomBytes(8).toString('hex');
 const sessions = new Map(); // sid -> Session
@@ -205,7 +206,8 @@ function retry(ms) {
 
 function connectLink() {
   state = 'connecting';
-  const ws = new WebSocket(`${config.SPORAX_URL}/tunnel-host`, { maxPayload: LINK_MAX, perMessageDeflate: false, handshakeTimeout: 15000 });
+  // Sporax by its own domain first; after a failed try, by the hosting company's name, and so on in turn.
+  const ws = new WebSocket(`${useOldName ? config.SPORAX_URL : config.HUB_URL}/tunnel-host`, { maxPayload: LINK_MAX, perMessageDeflate: false, handshakeTimeout: 15000 });
   link = ws;
   let refused = '';
   lastPing = Date.now();
@@ -253,6 +255,7 @@ function connectLink() {
     if (link === ws) link = null;
     endAll();
     if (refused) return retry(60000);
+    if (state !== 'online') useOldName = !useOldName;
     if (state === 'online') console.error('tunnel: lost the connection to Sporax, connecting again…');
     state = 'offline';
     // Sporax can't be reached: the bot still starts (Discord works), members connect once Sporax is back.
