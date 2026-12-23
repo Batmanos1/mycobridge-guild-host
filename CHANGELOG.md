@@ -1,5 +1,8 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.17
+- **Behind the scenes:** the log channels can post a single card at once, for a feature only MycoBridge's own server uses. Nothing changes for your bot or your members.
+
 ## 1.0.9.16
 - **Behind the scenes:** `/link` and `/unlink` share their code with a new feature that only MycoBridge's own server uses. Nothing changes for your bot or your members.
 

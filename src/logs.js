@@ -43,6 +43,7 @@ const SPORAX_ONLY = {
   events: { channel: 'event-logs', topic: 'Everything that happens in guild events: who did what, and when.' },
   badges: { channel: 'badge-logs', topic: 'Global badges given and taken, and themes shared to or removed from the catalogue.' },
   setup: { channel: 'setup-logs', topic: 'Guilds setting up their own MycoBridge bot.' },
+  applications: { channel: 'application-logs', topic: 'Guild applications sent from the MycoRealm website, with the player\'s Wynncraft stats.' },
 };
 const KINDS = config.IS_SPORAX ? { ...SPORAX_ONLY, ...BASE } : BASE;
 const MAX_ACCESS = 25;
@@ -188,6 +189,23 @@ async function flush(guildId, kind) {
     }
   } catch (err) {
     console.error(`logs: could not write to the ${kind} log:`, err.message);
+  }
+}
+
+// One card (an embed) at once in this bot's own server, for this kind's channel. Never pings anyone, never throws.
+// False when that log isn't set up or the card couldn't be sent.
+async function postCard(kind, embed) {
+  const guildId = ownServer();
+  const channelId = guildId && Object.hasOwn(KINDS, kind) ? settings[guildId]?.channels?.[kind] : null;
+  if (!channelId) return false;
+  try {
+    const channel = await (client || require('./discord-client').discord).channels.fetch(channelId);
+    if (!channel?.isTextBased()) return false;
+    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+    return true;
+  } catch (err) {
+    console.error(`logs: could not write to the ${kind} log:`, err.message);
+    return false;
   }
 }
 
@@ -419,6 +437,7 @@ module.exports = {
   restore,
   log,
   post,
+  postCard,
   scrollHours,
   hasLog,
   _test: { reload: () => (settings = load()), settings: () => settings, flushAll: () => Promise.all([...queues.keys()].map((k) => flush(...k.split(':')))) },
