@@ -3,7 +3,7 @@
 // The bot's slash commands in Discord: /link, /unlink, /optout, /optin and /bridge. (Channels used to come from .env
 // lines that /envsnippet wrote; they are in channels.json now, edited in game with /md channels.)
 const { MessageFlags, PermissionFlagsBits } = require('discord.js');
-const { GUILD_NAME, GUILD_PREFIX, REPORT_CONTACT } = require('./config');
+const { GUILD_NAME, GUILD_PREFIX, REPORT_CONTACT, LINK_TTL_MS } = require('./config');
 const { cleanText, limited } = require('./util');
 const { bridge, discord } = require('./discord-client');
 const { links, optedOut, saveLinks, saveOptOut } = require('./store');
@@ -53,11 +53,13 @@ const handlers = new Map([
     if (existing) return say(`You are already linked to ${existing.name}. Use /unlink first.`);
     const code = startLink(i);
     const role = roleName();
+    // Discord shows <t:…:R> as a live countdown ("in 10 minutes").
+    const expires = Math.floor((Date.now() + LINK_TTL_MS) / 1000);
     await say(
-      `Your code is **${code}**. In Minecraft, on Wynncraft with the mod, type \`/dc link ${code}\` within 10 minutes.\n`
-      + 'Once linked, your messages show your Minecraft name in the game.'
-      + (role ? ` You will also be given the **${role}** role. It is removed if you /unlink or leave the guild.` : '')
-      + '\nNothing changes on your account unless you finish that step.',
+      '**Link your Minecraft account**\n'
+      + '1. Join Wynncraft with MycoBridge\n'
+      + `2. Type \`/dc link ${code}\`\n`
+      + `-# Expires <t:${expires}:R>${role ? ` · gives you the **${role}** role` : ''}`,
     );
   }],
   ['unlink', async (i, say) => {

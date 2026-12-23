@@ -1,5 +1,8 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.15
+- **A shorter `/link` reply.** It shows two steps (join Wynncraft with MycoBridge, then type `/dc link CODE`) and a live countdown until the code expires, instead of a paragraph.
+
 ## 1.0.9.14
 - **Your bot connects through hub.sporax.org now.** Bots without an address of their own reach members through MycoBridge's server, and some internet providers block the hosting company it runs on. Your bot now connects to hub.sporax.org first and to the old address if that fails, so it keeps working on those connections. Your members' address doesn't change.
 
