@@ -20,12 +20,13 @@ function cleanPending() {
   for (const [code, p] of pendingLinks) if (p.expires < now) pendingLinks.delete(code);
 }
 
-// A fresh code for this Discord user (replacing any earlier one), valid for 10 minutes.
-function startLink(interaction) {
+// A fresh code for this Discord user (replacing any earlier one), valid for 10 minutes. interaction is the /link
+// command to answer once linked; null when the code came from the website.
+function startLink(discordId, interaction = null) {
   cleanPending();
-  for (const [code, p] of pendingLinks) if (p.discordId === interaction.user.id) pendingLinks.delete(code);
+  for (const [code, p] of pendingLinks) if (p.discordId === discordId) pendingLinks.delete(code);
   const code = newCode();
-  pendingLinks.set(code, { discordId: interaction.user.id, expires: Date.now() + LINK_TTL_MS, interaction });
+  pendingLinks.set(code, { discordId, expires: Date.now() + LINK_TTL_MS, interaction });
   return code;
 }
 

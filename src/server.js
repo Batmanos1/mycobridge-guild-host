@@ -33,6 +33,7 @@ const tunnelHub = require('./tunnel-hub');
 const tunnelLink = require('./tunnel-link');
 const gameLogs = require('./game-logs');
 const logs = require('./logs');
+const siteApi = require('./site-api');
 
 // The address players connect to: PUBLIC_URL, or this bot's address through Sporax (tunnel-link.js).
 const ownAddress = () => PUBLIC_URL || tunnelLink.address();
@@ -343,7 +344,7 @@ async function onLink(ws, data) {
     .catch((err) => console.error('rank sync failed:', err.message));
   const role = roleName();
   pending.interaction
-    .editReply(`Linked to Minecraft account **${ws.name}**.${role ? ` You now have the **${role}** role.` : ''}`)
+    ?.editReply(`Linked to Minecraft account **${ws.name}**.${role ? ` You now have the **${role}** role.` : ''}`)
     .catch(() => {});
 }
 
@@ -583,6 +584,8 @@ function startServer(discordGate) {
   // Through Sporax: no port is opened on this computer at all.
   if (config.TUNNEL) return tunnelLink.start(onConnection, discordGate);
   const server = http.createServer((req, res) => {
+    // Sporax only: the MycoRealm website's linking (site-api.js; off on guild bots).
+    if (siteApi.handles(req)) return siteApi.handle(req, res);
     res.writeHead(426, { 'Content-Type': 'text/plain' });
     res.end('Upgrade Required');
   });

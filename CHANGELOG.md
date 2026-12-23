@@ -1,5 +1,8 @@
 # MycoBridge Guild Host changelog
 
+## 1.0.9.16
+- **Behind the scenes:** `/link` and `/unlink` share their code with a new feature that only MycoBridge's own server uses. Nothing changes for your bot or your members.
+
 ## 1.0.9.15
 - **A shorter `/link` reply.** It shows two steps (join Wynncraft with MycoBridge, then type `/dc link CODE`) and a live countdown until the code expires, instead of a paragraph.
 

@@ -44,6 +44,19 @@ function aboutText() {
   ].join('\n');
 }
 
+// Removes a Discord account's link (from /unlink or the website). False when it wasn't linked.
+async function unlinkDiscord(discordId) {
+  if (!links[discordId]) return false;
+  const { uuid } = links[discordId];
+  delete links[discordId];
+  saveLinks();
+  await setRole(discordId, false);
+  await ranks.onUnlink(uuid, discordId);
+  admin.announceLinked();
+  logs.post('member', `🔗 <@${discordId}> unlinked their Minecraft account`);
+  return true;
+}
+
 // ---- the commands ----
 // Each one gets the interaction and say(), which answers so only that user sees it.
 const handlers = new Map([
@@ -51,7 +64,7 @@ const handlers = new Map([
     if (limited(`slink:${i.user.id}`, 3, 60000)) return say('Slow down, try again in a minute.');
     const existing = links[i.user.id];
     if (existing) return say(`You are already linked to ${existing.name}. Use /unlink first.`);
-    const code = startLink(i);
+    const code = startLink(i.user.id, i);
     const role = roleName();
     // Discord shows <t:…:R> as a live countdown ("in 10 minutes").
     const expires = Math.floor((Date.now() + LINK_TTL_MS) / 1000);
@@ -63,14 +76,7 @@ const handlers = new Map([
     );
   }],
   ['unlink', async (i, say) => {
-    if (!links[i.user.id]) return say('You are not linked.');
-    const { uuid } = links[i.user.id];
-    delete links[i.user.id];
-    saveLinks();
-    await setRole(i.user.id, false);
-    await ranks.onUnlink(uuid, i.user.id);
-    admin.announceLinked();
-    logs.post('member', `🔗 <@${i.user.id}> unlinked their Minecraft account`);
+    if (!(await unlinkDiscord(i.user.id))) return say('You are not linked.');
     await say(roleName() ? `Unlinked, and the **${roleName()}** role was removed.` : 'Unlinked.');
   }],
   ['optout', async (i, say) => {
@@ -117,4 +123,4 @@ async function registerCommands(guild) {
   await guild.commands.set([...COMMANDS, ...addons.commands()]);
 }
 
-module.exports = { onInteraction, registerCommands };
+module.exports = { onInteraction, registerCommands, unlinkDiscord };
